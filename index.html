@@ -121,17 +121,32 @@ h1{font-family:var(--font-math);font-size:30px;line-height:1.2;margin:0;font-wei
 .seg button:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);gap:28px;align-items:start}
 .content{min-width:0}
-.sidebar{position:sticky;top:env(safe-area-inset-top,0px);display:flex;flex-direction:column;gap:20px;min-width:0;max-height:100vh;overflow-y:auto}
-.sidebar h1{font-size:22px;padding:4px 12px 0}
+.sidebar{position:sticky;top:24px;display:flex;flex-direction:column;gap:18px;min-width:0;height:calc(100vh - 48px);height:calc(100dvh - 48px);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 12px;box-shadow:0 1px 2px rgba(20,24,48,.04),0 8px 24px rgba(20,24,48,.05)}
+.brand{display:flex;align-items:center;gap:12px;padding:2px 6px 4px}
+.logo{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--soft);color:var(--pen);font-family:var(--font-math);font-size:26px;font-weight:700}
+.logo i{position:absolute;right:9px;bottom:9px;width:7px;height:7px;border-radius:50%;background:var(--flame)}
+.sidebar h1{font-size:19px;line-height:1.2;padding:0}
+#p-giao-dien .accp{max-width:860px}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+@media (max-width:640px){.themes{grid-template-columns:minmax(0,1fr)}}
+.themec{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;font:inherit;color:var(--ink);padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;min-width:0}
+.themec:hover{border-color:var(--pen)}
+.themec[aria-pressed="true"]{border-color:var(--pen);box-shadow:0 0 0 1px var(--pen) inset;background:var(--soft)}
+.themec:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+.themec .tsub{font-size:13px;color:var(--muted)}
+.tprev{display:flex;flex-direction:column;gap:5px;width:100%;height:64px;border-radius:8px;padding:8px;border:1px solid rgba(128,128,128,.3)}
+.tprev i{display:block;height:8px;border-radius:4px}
+.tprev i:nth-child(1){width:55%}.tprev i:nth-child(2){width:85%}.tprev i:nth-child(3){width:40%}
+.tprev.light{background:#F7F8FC}.tprev.light i{background:#C9CEE0}.tprev.light i:nth-child(1){background:#2D4BBF}
+.tprev.dark{background:#161827}.tprev.dark i{background:#3A3E5C}.tprev.dark i:nth-child(1){background:#8AA0FF}
+.tprev.auto{background:linear-gradient(105deg,#F7F8FC 50%,#161827 50%)}.tprev.auto i{background:#8A90AE}.tprev.auto i:nth-child(1){background:#4F6BE0}
 .tabs{display:flex;flex-direction:column;gap:2px}
 .tab{display:flex;align-items:center;gap:12px;width:100%;font:inherit;font-weight:500;text-align:left;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;white-space:nowrap}
 .tab svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tab:hover{background:var(--soft)}
-.tab[aria-selected="true"]{background:var(--soft);color:var(--pen)}
+.tab[aria-selected="true"]{background:var(--soft);color:var(--pen);font-weight:600}
 .tab:focus-visible{outline:2px solid var(--pen);outline-offset:-2px}
-.sfoot{display:flex;flex-direction:column;gap:10px;margin-top:8px}
-.sidebar .seg{width:100%}
-.sidebar .seg button{flex:1;padding:5px 6px;white-space:nowrap}
+.sfoot{display:flex;flex-direction:column;gap:10px;margin-top:auto}
 .sidebar .who{border-radius:12px;font-size:13px;padding:8px 10px;line-height:1.45}
 .sidebar .who.off{padding:8px 10px}
 .sidebar .who span{max-width:150px}
@@ -211,7 +226,12 @@ input[type=text]:focus-visible,select:focus-visible,input[type=file]:focus-visib
 a.btn{text-decoration:none;display:inline-block}
 .qimg{display:block;max-width:100%;max-height:360px;width:auto;height:auto;margin:10px 0;border-radius:8px;border:1px solid var(--line);background:#fff}
 .imgf{display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0}
-.imgf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);width:100%}
+.imgf .imglbl{font-size:13px;color:var(--muted);width:100%}
+.imgin{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.dropz{width:100%;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;text-align:center;padding:16px 12px;border:1.5px dashed var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;font-size:14px}
+.dropz:hover,.dropz.over{border-color:var(--pen);background:var(--soft)}
+.dropz:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+.dz-h{font-size:12px;color:var(--muted)}
 .imgp:empty{display:none}
 .imgp .qimg{margin:0}
 .xaimgs{margin:10px 0 14px;font-size:13px}
@@ -299,13 +319,11 @@ code{font-size:13px;background:var(--soft);padding:1px 6px;border-radius:4px}
 }
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr);gap:16px}
-  .sidebar{position:static;max-height:none;overflow:visible;gap:12px}
+  .sidebar{position:static;height:auto;overflow:visible;gap:12px;padding:12px}
   .sidebar h1{padding:0}
   .tabs{flex-direction:row;overflow-x:auto}
   .tab{width:auto}
   .sfoot{flex-direction:row;flex-wrap:wrap;align-items:center;margin-top:0}
-  .sidebar .seg{width:auto}
-  .sidebar .seg button{flex:none;padding:5px 12px}
   .sidebar .who{flex:1 1 220px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -314,10 +332,9 @@ code{font-size:13px;background:var(--soft);padding:1px 6px;border-radius:4px}
 <div class="wrap">
   <div class="app">
   <aside class="sidebar">
-    <h1>Ôn luyện Toán 12</h1>
+    <div class="brand"><span class="logo" aria-hidden="true">T<i></i></span><h1>Ôn luyện Toán 12</h1></div>
     <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="Chức năng" id="tabs"></div>
     <div class="sfoot">
-      <div class="seg" id="theme" role="group" aria-label="Giao diện"></div>
       <div class="who off" id="who">Đang kiểm tra tài khoản…</div>
     </div>
   </aside>
@@ -362,6 +379,15 @@ code{font-size:13px;background:var(--soft);padding:1px 6px;border-radius:4px}
       <h3 id="bank-title">Ngân hàng câu hỏi</h3>
       <div id="bank-list"></div>
       <div id="bank-form" class="gap"></div>
+    </div>
+  </section>
+
+  <section id="p-giao-dien" role="tabpanel" aria-labelledby="t-giao-dien" hidden>
+    <div class="panel accp">
+      <p class="label">Giao diện</p>
+      <h3>Chế độ sáng, tối</h3>
+      <p class="sub">Chọn màu nền bạn thấy dễ nhìn. Lựa chọn được nhớ trên trình duyệt này.</p>
+      <div class="themes" id="theme" role="group" aria-label="Chế độ sáng tối"></div>
     </div>
   </section>
 
@@ -545,7 +571,7 @@ function loadImg(file){
   });
 }
 async function compressImage(file){
-  if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error('type');
+  if(!/^image\//.test(file.type))throw new Error('type');
   if(file.size>10*1024*1024)throw new Error('size');
   var im=await loadImg(file);
   var tries=[[720,.8],[640,.72],[520,.65],[420,.6]],u='';
@@ -561,8 +587,13 @@ async function compressImage(file){
 }
 function imgField(initial,onChange,label){
   var wrap=el('div','imgf'),cur=imgOk(initial)?initial:'';
-  var inp=document.createElement('input');inp.type='file';inp.accept='image/png,image/jpeg,image/webp';inp.id='img-'+(++imgSeq);
-  var lb=el('label','',label||'Hình ảnh minh họa (không bắt buộc)');lb.htmlFor=inp.id;lb.append(inp);
+  var inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.id='img-'+(++imgSeq);inp.className='imgin';
+  var lb=el('label','imglbl',label||'Hình ảnh minh họa (không bắt buộc)');lb.htmlFor=inp.id;
+  var dz=el('div','dropz');dz.tabIndex=0;dz.setAttribute('role','button');
+  dz.setAttribute('aria-label','Chọn ảnh từ máy, kéo thả ảnh vào đây hoặc dán ảnh bằng Ctrl+V');
+  var dt=el('span','dz-t','Bấm để chọn ảnh từ máy, kéo thả ảnh vào đây hoặc dán ảnh (Ctrl+V)');
+  var dh=el('span','dz-h','PNG, JPG, WebP, GIF, BMP. Ảnh tự thu nhỏ.');
+  dz.append(dt,dh);
   var prev=el('div','imgp'),msg=el('span','note');msg.setAttribute('role','status');
   var rm=el('button','btn ghost','Xóa ảnh');rm.type='button';
   function draw(){
@@ -570,8 +601,8 @@ function imgField(initial,onChange,label){
     if(cur){var i=qImg(cur);if(i){i.style.maxHeight='160px';prev.append(i)}}
     rm.hidden=!cur;
   }
-  inp.addEventListener('change',async function(){
-    var f=inp.files&&inp.files[0];msg.className='note';msg.textContent='';
+  async function take(f){
+    msg.className='note';msg.textContent='';
     if(!f)return;
     msg.textContent='Đang xử lý ảnh…';
     try{
@@ -579,23 +610,42 @@ function imgField(initial,onChange,label){
       msg.textContent='Đã thêm ảnh (khoảng '+Math.max(1,Math.round(cur.length*0.75/1024))+' KB sau khi thu nhỏ).';
     }catch(e){
       msg.className='err';
-      msg.textContent=e&&e.message==='size'?'Ảnh lớn hơn 10 MB.':(e&&e.message==='big'?'Ảnh quá phức tạp, hãy dùng ảnh nhỏ hơn.':'Chỉ nhận ảnh PNG, JPG hoặc WebP.');
+      msg.textContent=e&&e.message==='size'?'Ảnh lớn hơn 10 MB.':(e&&e.message==='big'?'Ảnh quá phức tạp, hãy dùng ảnh nhỏ hơn.':'Không đọc được file này. Hãy chọn ảnh PNG, JPG, WebP, GIF hoặc BMP.');
     }
-    inp.value='';draw();if(onChange)onChange(cur);
+    draw();if(onChange)onChange(cur);
+  }
+  inp.addEventListener('change',async function(){var f=inp.files&&inp.files[0];await take(f);inp.value=''});
+  dz.addEventListener('click',function(){inp.click()});
+  dz.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
+  ['dragenter','dragover'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove('over')})});
+  dz.addEventListener('drop',function(e){
+    var fs=e.dataTransfer&&e.dataTransfer.files;
+    var f=fs&&Array.prototype.find.call(fs,function(x){return /^image\//.test(x.type)});
+    if(f)take(f);else{msg.className='err';msg.textContent='Hãy thả một file ảnh.'}
   });
+  function onPaste(e){
+    if(!wrap.isConnected){document.removeEventListener('paste',onPaste);return}
+    var host=wrap.parentElement;if(!host||!e.target||!host.contains(e.target))return;
+    var items=e.clipboardData&&e.clipboardData.files;
+    var f=items&&Array.prototype.find.call(items,function(x){return /^image\//.test(x.type)});
+    if(f){e.preventDefault();take(f)}
+  }
+  document.addEventListener('paste',onPaste);
   rm.addEventListener('click',function(){cur='';draw();msg.textContent='';if(onChange)onChange('')});
-  wrap.append(lb,prev,rm,msg);draw();
+  wrap.append(lb,inp,dz,prev,rm,msg);draw();
   return {node:wrap,get:function(){return cur},clear:function(){cur='';draw();msg.textContent=''}};
 }
 function sigOf(list){return JSON.stringify(list.map(function(q){var m=q.img||'';return [q.t,q.o,q.a,q.e||'',m.length+':'+m.slice(-24)]}))}
 TOPICS.forEach(function(t){t.base=t.qs.slice();t.sig=sigOf(t.qs)});
-var TABS=[{id:'trang-chu',name:'Trang chủ'},{id:'phong-thi',name:'Phòng thi'},{id:'luyen-de',name:'Luyện đề'},{id:'tai-lieu',name:'Tài liệu'},{id:'goc-hoc-tap',name:'Góc học tập'},{id:'tai-khoan',name:'Tài khoản'}];
+var TABS=[{id:'trang-chu',name:'Trang chủ'},{id:'phong-thi',name:'Phòng thi'},{id:'luyen-de',name:'Luyện đề'},{id:'tai-lieu',name:'Tài liệu'},{id:'goc-hoc-tap',name:'Góc học tập'},{id:'tai-khoan',name:'Tài khoản'},{id:'giao-dien',name:'Giao diện'}];
 var TAB_ICONS={
 'trang-chu':'<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
 'phong-thi':'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M9.5 2.5h5"/>',
 'luyen-de':'<path d="M4 20l1-4L16.5 4.5a2 2 0 013 0l.5.5a2 2 0 010 3L8.5 19z"/><path d="M14 7l3 3"/>',
 'tai-lieu':'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
 'tai-khoan':'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+'giao-dien':'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
 'goc-hoc-tap':'<path d="M12 6.5C10 5 7 4.5 4 4.5v13c3 0 6 .5 8 2 2-1.5 5-2 8-2v-13c-3 0-6 .5-8 2z"/><path d="M12 6.5v13"/>'
 };
 
@@ -628,9 +678,11 @@ function applyTheme(){
   else r.setAttribute('data-theme',themePref);
   var box=$('#theme');if(!box)return;
   box.replaceChildren();
-  [['auto','Tự động'],['light','Sáng'],['dark','Tối']].forEach(function(x){
-    var b=el('button','',x[1]);b.type='button';b.id='theme-'+x[0];
+  [['auto','Tự động','Theo giao diện của thiết bị'],['light','Sáng','Nền sáng, chữ tối'],['dark','Tối','Nền tối, dịu mắt khi học buổi tối']].forEach(function(x){
+    var b=el('button','themec');b.type='button';b.id='theme-'+x[0];
     b.setAttribute('aria-pressed',themePref===x[0]?'true':'false');
+    var pv=el('span','tprev '+x[0]);pv.setAttribute('aria-hidden','true');pv.append(el('i',''),el('i',''),el('i',''));
+    b.append(pv,el('b','',x[1]),el('span','tsub',x[2]));
     b.addEventListener('click',function(){
       themePref=x[0];
       try{if(x[0]==='auto')localStorage.removeItem('theme-pref');else localStorage.setItem('theme-pref',x[0])}catch(e){}
@@ -698,7 +750,8 @@ function setTab(id){
   $('#p-phong-thi').hidden=tab!=='phong-thi';
   $('#p-tai-lieu').hidden=tab!=='tai-lieu';
   $('#p-tai-khoan').hidden=tab!=='tai-khoan';
-  $('#topic-layout').hidden=tab==='trang-chu'||tab==='phong-thi'||tab==='tai-lieu'||tab==='tai-khoan';
+  $('#p-giao-dien').hidden=tab!=='giao-dien';
+  $('#topic-layout').hidden=tab==='trang-chu'||tab==='phong-thi'||tab==='tai-lieu'||tab==='tai-khoan'||tab==='giao-dien';
   $('#p-luyen-de').hidden=tab!=='luyen-de';
   $('#p-goc-hoc-tap').hidden=tab!=='goc-hoc-tap';
 }
