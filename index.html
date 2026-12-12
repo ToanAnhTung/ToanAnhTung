@@ -2743,13 +2743,14 @@ loadStudyLocal();
 var lbRows=[], lbPub='', lbLastPub=0, lbLoaded=false;
 function lbName(){return (profile&&profile.name)||(me&&me.name)||'Học sinh'}
 function lbMine(){
-  var sk=streakInfo(),bestSecs=0,bestDay='',last='';
+  var sk=streakInfo(),week=0,last='';
+  // bestSecs = tổng giây học trong 7 ngày gần nhất (hôm nay và 6 ngày trước); bestDay = ngày tính
+  var wk={};for(var i=0;i<7;i++){var dd=new Date();dd.setDate(dd.getDate()-i);wk[dayKey(dd)]=1}
   Object.keys(study.days).forEach(function(k){
-    var v=study.days[k]||0;
-    if(v>bestSecs||(v===bestSecs&&k>bestDay)){bestSecs=v;bestDay=k}
+    if(wk[k])week+=study.days[k]||0;
     if(dayOk(k)&&k>last)last=k;
   });
-  return {name:String(lbName()).slice(0,60),hide:!!study.lbHide,streak:Math.min(400,sk.now),last:last,bestSecs:Math.min(86400,Math.floor(bestSecs)),bestDay:bestSecs>0?bestDay:''};
+  return {name:String(lbName()).slice(0,60),hide:!!study.lbHide,streak:Math.min(400,sk.now),last:last,bestSecs:Math.min(604800,Math.floor(week)),bestDay:dayKey()};
 }
 async function publishBoard(force){
   if(!(hasDb&&db&&uid))return;
@@ -2817,10 +2818,11 @@ function updateLb(){
     s1.slice(0,10),function(r){return r.streak+' ngày'},function(r){return r.streak},function(r){return r.bestDay?'':'' },
     m1>=0?s1[m1]:null,m1+1));
   // 2) ngày học nhiều nhất
-  var s2=rows.filter(function(r){return r.bestSecs>=60}).sort(function(a,b){return b.bestSecs-a.bestSecs||(a.bestDay<b.bestDay?1:-1)});
+  var old7=new Date();old7.setDate(old7.getDate()-6);var from7=dayKey(old7);
+  var s2=rows.filter(function(r){return r.bestSecs>=60&&r.bestDay>=from7}).sort(function(a,b){return b.bestSecs-a.bestSecs||(a.name>b.name?1:-1)});
   var m2=s2.findIndex(function(r){return r.me});
-  grid.append(lbList('Top 10 ngày học nhiều nhất',['M12 7v5l3 2','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'],'Ngày có thời gian học dài nhất của mỗi bạn.',
-    s2.slice(0,10),function(r){return fmtDur(r.bestSecs)},function(r){return r.bestSecs},function(r){return r.bestDay?fmtDay(r.bestDay).slice(0,5):''},
+  grid.append(lbList('Top 10 học nhiều nhất 7 ngày qua',['M12 7v5l3 2','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'],'Tổng thời gian học trong 7 ngày gần nhất.',
+    s2.slice(0,10),function(r){return fmtDur(r.bestSecs)},function(r){return r.bestSecs},function(r){return ''},
     m2>=0?s2[m2]:null,m2+1));
 }
 function lbSnapshot(snap){
@@ -2828,7 +2830,7 @@ function lbSnapshot(snap){
   snap.docs.forEach(function(d){
     var v=d.data();if(!v||typeof v.name!=='string')return;
     var streak=+v.streak,bs=+v.bestSecs;
-    if(!isFinite(streak)||!isFinite(bs)||streak<0||streak>400||bs<0||bs>86400)return;
+    if(!isFinite(streak)||!isFinite(bs)||streak<0||streak>400||bs<0||bs>604800)return;
     out.push({uid:d.id,name:v.name.slice(0,60),hide:!!v.hide,streak:Math.floor(streak),last:typeof v.last==='string'?v.last:'',bestSecs:Math.floor(bs),bestDay:typeof v.bestDay==='string'?v.bestDay:''});
   });
   lbRows=out;lbLoaded=true;updateLb();
