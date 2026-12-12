@@ -283,7 +283,7 @@ input[type=text]:focus-visible,select:focus-visible,input[type=file]:focus-visib
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--pen);margin-right:8px}
 .tag.ans{background:var(--green-bg);color:var(--green)}
 a.btn{text-decoration:none;display:inline-block}
-.qimg{display:block;max-width:100%;max-height:360px;width:auto;height:auto;margin:10px 0;border-radius:8px;border:1px solid var(--line);background:#fff}
+.qimg{display:block;max-width:100%;max-height:360px;width:auto;height:auto;margin:12px auto;border-radius:8px;border:1px solid var(--line);background:#fff}
 .imgf{display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0}
 .imgf .imglbl{font-size:13px;color:var(--muted);width:100%}
 .imgin{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -355,6 +355,8 @@ a.btn{text-decoration:none;display:inline-block}
 .xcard h4,.xtitle{margin:0 0 4px;font-size:17px;font-weight:600;line-height:1.35}
 .xtitle{margin:14px 0 8px}
 .xmeta{font-size:14px;color:var(--muted)}
+.tagin{width:100%;box-sizing:border-box;margin:6px 0}
+.tagedit{display:block;margin:0 0 10px}
 .xtags{display:flex;flex-wrap:wrap;gap:6px 4px;margin:8px 0 12px}
 .xcard .btn{margin-top:auto;width:100%}
 .sample{margin:10px 0 14px;font-size:13px}
@@ -732,7 +734,7 @@ var sess={}, progress={}, notes={}, exams=[], posts=[], postsReady=false, postsF
 var user=null, db=null, me=null, uid=null, isAdmin=false, canWrite=null, hasDb=false;
 var renderToken=0, armed=null;
 var profile=null, profileState='loading', students=[], accEdit=false;
-var examSel=null, customExams=[], xaArmed=null;
+var examSel=null, customExams=[], xaArmed=null, tagEdit=null;
 var examMode='chinh-thuc', bankEdit=null, bankArmed=null, customTF=[], customSA=[];
 var exam={phase:'idle',mode:'chinh-thuc',def:null,items:{mc:[],tf:[],sa:[]},mc:[],tf:[],sa:[],start:0,end:0,secs:0,res:null,note:'',timer:null};
 var assets=null, LINKMODE=!!window.appAuth, authMode='register', docs=[], docsState='loading', docFilter='all', docArmed=null;
@@ -1260,7 +1262,28 @@ function parseExamCSV(text,m){
   if(out.total>100)out.errs.push('File có hơn 100 câu. Hãy tách thành nhiều đề.');
   return out;
 }
+function parseTags(str){
+  var out=[];
+  String(str||'').split(/[,;\n]/).forEach(function(x){
+    x=x.replace(/^[#\s]+/,'').trim().slice(0,24);
+    if(x&&out.indexOf(x)<0&&out.length<6)out.push(x);
+  });
+  return out;
+}
+function withTags(m,defs){
+  var map={};
+  customExams.forEach(function(d){if(d.tagsFor&&Array.isArray(d.tags))map[d.tagsFor]=d.tags});
+  defs.forEach(function(d){
+    var t=map[d.id];
+    if(!t&&d.custom){var c=customExams.filter(function(x){return x.id===d.docId})[0];if(c&&Array.isArray(c.tags))t=c.tags}
+    d.tags=(t||[m.name,d.custom?'Giáo viên đăng':'Đề mẫu']).map(String);
+  });
+  return defs;
+}
 function examDefs(m){
+  return withTags(m,examDefsRaw(m));
+}
+function examDefsRaw(m){
   var out=autoExams(m);
   customExams.forEach(function(d){
     if(d.mode!==m.id||!d.qs)return;
@@ -1318,8 +1341,35 @@ function renderCards(box,m){
     c.append(el('div','xmeta',(d.secs/60)+' phút | Tối đa '+fmtPts(s2.max)+' điểm'));
     c.append(el('div','xmeta',s2.parts+' phần thi | '+s2.n+' câu hỏi'));
     if(at.n)c.append(el('div','xmeta','Bạn đã thi '+at.n+' lần, cao nhất '+fmtPts(at.best||0)+' điểm'));
-    var tg=el('div','xtags');tg.append(el('span','tag','#'+m.name),el('span','tag',d.custom?'#Giáo viên đăng':'#Đề mẫu'));
-    c.append(tg);
+    var tg=el('div','xtags');
+    if(tagEdit===d.id){
+      var ti=document.createElement('input');ti.type='text';ti.className='tagin';ti.id='tag-input';ti.value=d.tags.map(function(x){return '#'+x}).join(', ');
+      ti.setAttribute('aria-label','Thẻ của đề, cách nhau bằng dấu phẩy');ti.placeholder='#Đề chính thức, #Đề mẫu';
+      var sv=el('button','btn','Lưu');sv.type='button';sv.id='tag-save';
+      var cn=el('button','btn ghost','Hủy');cn.type='button';cn.id='tag-cancel';
+      cn.addEventListener('click',function(){tagEdit=null;renderExam()});
+      var er=el('p','err');er.setAttribute('role','alert');
+      sv.addEventListener('click',async function(){
+        var tags=parseTags(ti.value);sv.disabled=true;er.textContent='';
+        try{
+          if(d.custom)await db.doc('dethi/'+d.docId).update({tags:tags});
+          else await db.doc('dethi/tags-'+d.id).set({tagsFor:d.id,tags:tags,ts:Date.now()});
+          tagEdit=null;renderExam();
+        }catch(e){er.textContent='Chưa lưu được thẻ. Thử lại sau.';sv.disabled=false}
+      });
+      ti.addEventListener('keydown',function(e){if(e.key==='Enter')sv.click();if(e.key==='Escape')cn.click()});
+      var tr=el('div','row');tr.append(sv,cn);
+      c.append(el('p','label','Thẻ (cách nhau bằng dấu phẩy)'),ti,er,tr);
+    }else{
+      d.tags.forEach(function(x){tg.append(el('span','tag','#'+x))});
+      c.append(tg);
+      if(db&&isAdmin){
+        var eb=el('button','plink','Sửa thẻ');eb.type='button';eb.className='plink tagedit';
+        eb.setAttribute('aria-label','Sửa thẻ của '+d.title);
+        eb.addEventListener('click',function(){tagEdit=d.id;renderExam()});
+        c.append(eb);
+      }
+    }
     var b=el('button','btn ghost','Chi tiết');b.type='button';
     b.setAttribute('aria-label','Chi tiết '+d.title);
     b.addEventListener('click',function(){examSel=d.id;goFs();renderExam()});
