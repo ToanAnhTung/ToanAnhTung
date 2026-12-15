@@ -628,6 +628,11 @@ button,input,select,textarea{font-family:inherit}
       <div id="exam"></div>
       <div id="exam-history" class="gap"></div>
     </div>
+    <div class="panel gap" id="xres-panel" hidden>
+      <p class="label">Dành cho giáo viên</p>
+      <h3 id="xres-title">Kết quả làm bài của học sinh</h3>
+      <div id="xres"></div>
+    </div>
     <div class="panel gap" id="xadmin-panel" hidden>
       <p class="label">Dành cho giáo viên</p>
       <h3 id="xadmin-title">Tạo đề</h3>
@@ -925,6 +930,7 @@ var sess={}, progress={}, notes={}, exams=[], posts=[], postsReady=false, postsF
 var user=null, db=null, me=null, uid=null, isAdmin=false, canWrite=null, hasDb=false;
 var renderToken=0, armed=null;
 var profile=null, profileState='loading', students=[], accEdit=false;
+var results=[], resFilter='', resQ='', resShow=20, resArmed=null;
 var examSel=null, customExams=[], xaArmed=null, tagEdit=null, xdArmed=null;
 var examMode='chinh-thuc', bankEdit=null, bankArmed=null, customTF=[], customSA=[];
 var exam={phase:'idle',mode:'chinh-thuc',def:null,items:{mc:[],tf:[],sa:[]},mc:[],tf:[],sa:[],start:0,end:0,secs:0,res:null,note:'',timer:null};
@@ -1175,12 +1181,13 @@ function pracBuild(){
 function pracStart(){
   if(!inFs())goFs();
   prac=pracBuild();
-  prac.secs=PRAC_SECS;prac.start=Date.now();prac.end=prac.start+PRAC_SECS*1000;
+  prac.secs=PRAC_SECS;prac.paused=0;prac.start=Date.now();prac.end=prac.start+PRAC_SECS*1000;
   clearInterval(prac.timer);prac.timer=setInterval(pracTick,1000);
   syncUnload();
   renderPracRun();var p=$('#prac-panel');if(p)p.scrollIntoView({block:'start'});
 }
 function pracTick(){
+  if(idleDlg)return;
   var left=Math.max(0,Math.round((prac.end-Date.now())/1000));
   ['#pclock','#pclock2'].forEach(function(sel){var c=$(sel);if(c){c.textContent=mmss(left);c.classList.toggle('low',left<=300)}});
   if(left<=0)pracFinish(true);
@@ -1188,7 +1195,7 @@ function pracTick(){
 function pracFinish(auto){
   if(prac.phase!=='run')return;
   clearInterval(prac.timer);prac.timer=null;
-  prac.used=Math.min(prac.secs,Math.round((Date.now()-prac.start)/1000));
+  prac.used=Math.min(prac.secs,Math.max(0,Math.round((Date.now()-prac.start-(prac.paused||0))/1000)));
   prac.auto=!!auto;
   prac.res=pracScore();prac.phase='done';prac.mc.done=true;
   closeLeave();syncUnload();
@@ -1351,7 +1358,7 @@ function renderPracRun(){
       var items=prac.items,ids=prac.ids;
       prac={phase:'run',ids:ids,items:items,mc:{sel:[],done:false},tf:items.tf.map(function(){return [null,null,null,null]}),sa:items.sa.map(function(){return ''}),res:null,cur:0,flag:[]};
       if(!inFs())goFs();
-      prac.secs=PRAC_SECS;prac.start=Date.now();prac.end=prac.start+PRAC_SECS*1000;
+      prac.secs=PRAC_SECS;prac.paused=0;prac.start=Date.now();prac.end=prac.start+PRAC_SECS*1000;
       prac.timer=setInterval(pracTick,1000);syncUnload();
       renderPracRun();var p=$('#prac-panel');if(p)p.scrollIntoView({block:'start'});
     });
@@ -1783,6 +1790,67 @@ function updateExamBar(){
 
 /* ---------- Toàn màn hình và chặn thoát khi đang thi ---------- */
 var leaveDlg=null;
+/* ---------- Không hoạt động: cảnh báo sau 15 phút, hủy bài sau thêm 1 phút ---------- */
+var IDLE_MS=15*60*1000,IDLE_GRACE=60*1000,idleAt=Date.now(),idleDlg=null;
+['mousedown','mousemove','keydown','touchstart','wheel','scroll','input','click'].forEach(function(ev){
+  document.addEventListener(ev,function(){if(!idleDlg)idleAt=Date.now()},true);
+});
+function testRunning(){return exam.phase==='run'||prac.phase==='run'}
+function closeIdle(){
+  if(!idleDlg)return;
+  var d=idleDlg;idleDlg=null;clearInterval(d.iv);d.ov.remove();
+  document.removeEventListener('keydown',d.key,true);
+}
+function showIdle(){
+  if(idleDlg||!testRunning())return;
+  closeLeave();
+  var t0=Date.now(),isExam=exam.phase==='run';
+  var ov=el('div','lvovl'),box=el('div','lvbox');
+  box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');
+  box.setAttribute('aria-labelledby','id-t');box.setAttribute('aria-describedby','id-d');
+  var h=el('h3','','Đã tạm dừng tính giờ');h.id='id-t';
+  var p=el('p','','Bạn không có hoạt động nào trong 15 phút. Đồng hồ đang tạm dừng. Hãy bấm "Tiếp tục làm bài" trong ');p.id='id-d';
+  var cd=el('b','','60');cd.id='id-cd';p.append(cd,document.createTextNode(' giây, nếu không bài làm sẽ tự động bị hủy và toàn bộ thời gian, câu trả lời của phiên này sẽ không được lưu.'));
+  var row=el('div','row');
+  var go=el('button','btn','Tiếp tục làm bài');go.type='button';go.id='idle-go';
+  row.append(go);box.append(h,p,row);ov.append(box);
+  function key(e){
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();go.click()}
+    else if(e.key==='Tab'){e.preventDefault();go.focus()}
+  }
+  document.addEventListener('keydown',key,true);
+  function left(){return Math.max(0,Math.ceil((t0+IDLE_GRACE-Date.now())/1000))}
+  var iv=setInterval(function(){
+    var l=left();cd.textContent=l;
+    if(l<=0){closeIdle();idleCancel(isExam)}
+  },250);
+  go.addEventListener('click',function(){
+    var gap=Date.now()-t0;
+    closeIdle();
+    if(isExam){exam.end+=gap;exam.paused=(exam.paused||0)+gap}
+    else{prac.end+=gap;prac.paused=(prac.paused||0)+gap}
+    idleAt=Date.now();
+    if(!inFs())goFs();
+  });
+  document.body.append(ov);
+  idleDlg={ov:ov,key:key,iv:iv};
+  go.focus();
+}
+function idleCancel(isExam){
+  if(isExam)cancelExam();else cancelPrac();
+  var prev=document.activeElement;
+  var ov=el('div','lvovl'),box=el('div','lvbox');
+  box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');
+  var h=el('h3','','Bài làm đã bị hủy');
+  var p=el('p','','Do không có hoạt động quá lâu, hệ thống đã tự động thoát bài và hủy thời gian của phiên này. Bạn có thể bắt đầu lại bất cứ lúc nào.');
+  var row=el('div','row');var ok=el('button','btn','Đã hiểu');ok.type='button';ok.id='idle-ok';
+  row.append(ok);box.append(h,p,row);ov.append(box);
+  ok.addEventListener('click',function(){ov.remove();if(prev&&prev.isConnected){try{prev.focus()}catch(e){}}});
+  document.body.append(ov);ok.focus();
+}
+setInterval(function(){
+  if(!idleDlg&&testRunning()&&Date.now()-idleAt>=IDLE_MS)showIdle();
+},1000);
 function inFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
 function goFs(){
   var r=document.documentElement,f=r.requestFullscreen||r.webkitRequestFullscreen;
@@ -1795,6 +1863,7 @@ function leaveFs(){
   try{var p=f.call(document);if(p&&p.catch)p.catch(function(){})}catch(e){}
 }
 function syncUnload(){
+  idleAt=Date.now();
   document.body.classList.toggle('running',exam.phase==='run'||prac.phase==='run');
   window.onbeforeunload=(exam.phase==='run'||prac.phase==='run')?function(e){e.preventDefault();e.returnValue='';return ''}:null;
 }
@@ -1838,7 +1907,7 @@ function askLeave(onLeave,onStay){
   stay.focus();
 }
 function onFsChange(){
-  if(inFs()||leaveDlg)return;
+  if(inFs()||leaveDlg||idleDlg)return;
   if(exam.phase==='run')askLeave(function(){cancelExam()},null);
   else if(prac.phase==='run')askLeave(function(){cancelPrac()},null);
 }
@@ -1857,12 +1926,13 @@ function startExam(){
   exam.tf=exam.items.tf.map(function(){return [undefined,undefined,undefined,undefined]});
   exam.sa=exam.items.sa.map(function(){return ''});
   exam.res=null;exam.note='';exam.secs=def.secs;
-  exam.phase='run';exam.start=Date.now();exam.end=exam.start+def.secs*1000;
+  exam.phase='run';exam.paused=0;exam.start=Date.now();exam.end=exam.start+def.secs*1000;
   clearInterval(exam.timer);exam.timer=setInterval(tick,1000);
   syncUnload();
   renderExam();
 }
 function tick(){
+  if(idleDlg)return;
   var left=Math.max(0,Math.round((exam.end-Date.now())/1000));
   var c=$('#clock');
   if(c){c.textContent=mmss(left);c.classList.toggle('low',left<=300)}
@@ -1887,7 +1957,7 @@ async function finishExam(auto){
   clearInterval(exam.timer);exam.timer=null;
   var res=scoreExam();
   exam.res=res;exam.phase='done';closeLeave();syncUnload();
-  var used=Math.min(exam.secs,Math.round((Date.now()-exam.start)/1000));
+  var used=Math.min(exam.secs,Math.max(0,Math.round((Date.now()-exam.start-(exam.paused||0))/1000)));
   var prefix=auto?'Hết giờ, bài được nộp tự động. ':'';
   exam.note=prefix+((db&&uid)?'Đang lưu kết quả…':'Đăng nhập để lưu lịch sử thi vào hồ sơ của bạn.');
   var key=exam.start;
@@ -1899,6 +1969,14 @@ async function finishExam(auto){
     });
     exam.note=prefix+'Đã lưu kết quả.';
   }catch(e){exam.note=prefix+'Chưa lưu được kết quả. Bạn vẫn xem được lời giải bên dưới.'}
+  try{
+    var r2=function(v){return Math.round(v*100)/100};
+    var rd=db.doc('results/'+uid),old=[];
+    try{var sn=await rd.get();if(sn.exists&&Array.isArray(sn.data().list))old=sn.data().list}catch(e){}
+    old.push({mode:exam.mode||'',examId:exam.def.id,title:String(exam.def.title||'').slice(0,160),
+      pts:r2(res.pts),max:r2(res.max),mc:r2(res.mc.pts),tf:r2(res.tf.pts),sa:r2(res.sa.pts),secs:used,auto:!!auto,ts:Date.now()});
+    await rd.set({uid:uid,name:String(lbName()).slice(0,60),list:old.slice(-30),ts:Date.now()});
+  }catch(e){}
   var n=$('#examNote');if(n&&exam.phase==='done')n.textContent=exam.note;
 }
 function renderHistory(){
@@ -1914,6 +1992,66 @@ function renderHistory(){
     r.append(el('span','sc',examLabel(x)));
     box.append(r);
   });
+}
+
+/* ---------- Giáo viên xem kết quả các lượt làm bài ---------- */
+function vnNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
+function renderResults(){
+  var panel=$('#xres-panel');if(!panel)return;
+  var ok=!!(db&&isAdmin&&exam.phase!=='run');
+  panel.hidden=!ok;
+  var box=$('#xres');
+  if(!ok){box.replaceChildren();return}
+  var ae=document.activeElement,keep=ae&&ae.id==='xres-q';
+  var titles=[];results.forEach(function(x){if(x.title&&titles.indexOf(x.title)<0)titles.push(x.title)});
+  if(resFilter&&titles.indexOf(resFilter)<0)resFilter='';
+  var q=vnNorm(resQ.trim());
+  var list=results.filter(function(x){
+    return (!resFilter||x.title===resFilter)&&(!q||vnNorm(x.name).indexOf(q)>=0);
+  });
+  $('#xres-title').textContent='Kết quả làm bài của học sinh ('+results.length+')';
+  box.replaceChildren();
+  if(!results.length){box.append(el('p','empty','Chưa có học sinh nào nộp bài. Kết quả sẽ hiện ở đây ngay khi có người thi xong.'));return}
+  var tool=el('div','ktool');
+  var sl=document.createElement('select');sl.id='xres-f';sl.setAttribute('aria-label','Lọc theo đề');
+  var o0=el('option','','Tất cả đề');o0.value='';sl.append(o0);
+  titles.forEach(function(t){var o=el('option','',t);o.value=t;sl.append(o)});
+  sl.value=resFilter;
+  sl.style.width='auto';sl.style.maxWidth='100%';
+  sl.addEventListener('change',function(){resFilter=sl.value;resShow=20;renderResults()});
+  var qi=document.createElement('input');qi.type='text';qi.id='xres-q';qi.placeholder='Tìm theo tên học sinh…';qi.value=resQ;
+  qi.addEventListener('input',function(){resQ=qi.value;resShow=20;renderResults()});
+  tool.append(sl,qi);box.append(tool);
+  var avg=list.length?list.reduce(function(a,x){return a+(x.max?x.pts/x.max*10:0)},0)/list.length:0;
+  box.append(el('p','note',list.length+' lượt làm bài'+(list.length?' · điểm trung bình '+fmtPts(avg)+'/10 (quy về thang 10)':'')));
+  if(!list.length)box.append(el('p','empty','Không có kết quả phù hợp.'));
+  list.slice(0,resShow).forEach(function(x){
+    var r=el('div','doc'),dt=el('div','dt');
+    dt.append(el('div','dn',(x.name||'Học sinh')+' · '+fmtPts(x.pts||0)+'/'+fmtPts(x.max||0)+' điểm'));
+    var md=x.mode?modeById(x.mode):null;
+    var det=[x.title,md?md.name:'',(typeof x.mc==='number'?'TN '+fmtPts(x.mc)+' · ĐS '+fmtPts(x.tf)+' · TLN '+fmtPts(x.sa):''),Math.max(1,Math.round((x.secs||0)/60))+' phút',x.auto?'hết giờ, nộp tự động':'',x.ts?fmt(x.ts):''].filter(Boolean);
+    dt.append(el('div','dm',det.join(' · ')));
+    var row=el('div','row'),del=el('button','del',resArmed===x.id?'Bấm lần nữa để xóa':'Xóa');del.type='button';
+    if(resArmed===x.id)del.classList.add('arm');
+    del.addEventListener('click',async function(){
+      if(resArmed!==x.id){resArmed=x.id;renderResults();return}
+      resArmed=null;
+      try{
+        var rd=db.doc('results/'+x.uid),sn=await rd.get();
+        if(sn.exists){
+          var v=sn.data(),nl=(Array.isArray(v.list)?v.list:[]).filter(function(y){return y.ts!==x.ts});
+          await rd.set({uid:x.uid,name:v.name||'',list:nl,ts:Date.now()});
+        }
+      }catch(e){}
+    });
+    row.append(del);r.append(dt,row);box.append(r);
+  });
+  if(list.length>resShow){
+    var more=el('button','btn ghost','Xem thêm ('+(list.length-resShow)+')');more.type='button';
+    more.addEventListener('click',function(){resShow+=20;renderResults()});
+    var w=el('div','row');w.append(more);box.append(w);
+  }
+  if(keep){var n=$('#xres-q');if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(e){}}}
 }
 
 /* ---------- Giáo viên quản lý câu đúng sai và trả lời ngắn ---------- */
@@ -1956,6 +2094,7 @@ function khoSet(kind,ch){
   else{renderAdd();renderHidden();renderBank();renderKho()}
 }
 function renderXAdmin(){
+  renderResults();
   var panel=$('#xadmin-panel');if(!panel)return;
   var ok=!!(db&&isAdmin&&exam.phase!=='run');
   panel.hidden=!ok;
@@ -3398,6 +3537,18 @@ async function init(){
     setTimeout(function(){publishBoard(true)},4000);
   }
   if(isAdmin){
+    try{
+      db.collection('results').orderBy('ts','desc').limit(500).onSnapshot(function(snap){
+        var all=[];
+        snap.docs.forEach(function(d){
+          var v=d.data();
+          (Array.isArray(v.list)?v.list:[]).forEach(function(x){var o=Object.assign({},x);o.uid=d.id;o.name=v.name;o.id=d.id+'_'+x.ts;all.push(o)});
+        });
+        all.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+        results=all;
+        renderResults();
+      },function(){});
+    }catch(e){}
     try{
       db.collection('students').orderBy('ts','desc').limit(500).onSnapshot(function(snap){
         students=snap.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o});
