@@ -1388,6 +1388,15 @@ var MODES=[
  {id:'p3',name:'Phần III - Trả lời ngắn',secs:1800,parts:{sa:6}}
 ];
 var PTS_MC=0.25, PTS_SA=0.5, PTS_TF=[0,0.1,0.25,0.5,1];
+/* Phòng thi: Phần I tối đa 3 điểm, Phần II tối đa 4 điểm, Phần III tối đa 3 điểm, chia đều cho số câu của phần đó.
+   Đề đủ 12 + 4 + 6 câu cho đúng 0,25 / 1 / 0,5 điểm mỗi câu. Luyện đề giữ nguyên các mức điểm mặc định. */
+var PART_MAX={mc:3,tf:4,sa:3};
+function examW(it){return {mc:it.mc.length?PART_MAX.mc/it.mc.length:0,tf:it.tf.length?PART_MAX.tf/it.tf.length:0,sa:it.sa.length?PART_MAX.sa/it.sa.length:0}}
+function examMax(it){return (it.mc.length?PART_MAX.mc:0)+(it.tf.length?PART_MAX.tf:0)+(it.sa.length?PART_MAX.sa:0)}
+function ctxW(){
+  if((exam.phase==='run'||exam.phase==='done')&&typeof tab!=='undefined'&&tab==='phong-thi')return examW(exam.items);
+  return {mc:PTS_MC,tf:1,sa:PTS_SA};
+}
 
 function modeById(id){for(var i=0;i<MODES.length;i++)if(MODES[i].id===id)return MODES[i];return null}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}return a}
@@ -1464,7 +1473,7 @@ function tfCard(q,i,ans,done,onChange,pf){
   })(j);
   if(done){
     var sol=el('div','sol');
-    sol.append(el('b','','Đúng '+k+'/4 ý, được '+fmtPts(PTS_TF[k])+' điểm. '));
+    sol.append(el('b','','Đúng '+k+'/4 ý, được '+fmtPts(PTS_TF[k]*ctxW().tf)+' điểm. '));
     if(q.e)sol.append(document.createTextNode(q.e));
     card.append(sol);
   }
@@ -1485,7 +1494,7 @@ function saCard(q,i,val,done,onChange,store,pf){
   if(done){
     var ok=saCorrect(val,q.ans);
     inp.classList.add(ok?'right':'wrong');
-    row.append(el('span','note',ok?'Chính xác. Được '+fmtPts(PTS_SA)+' điểm.':'Đáp án đúng: '+q.ans));
+    row.append(el('span','note',ok?'Chính xác. Được '+fmtPts(ctxW().sa)+' điểm.':'Đáp án đúng: '+q.ans));
   }
   card.append(row);
   if(done&&q.e){var sol=el('div','sol');sol.append(el('b','','Lời giải. '),document.createTextNode(q.e));card.append(sol)}
@@ -1631,7 +1640,7 @@ function resolveExam(def){
 }
 function defStats(def){
   var it=resolveExam(def);
-  return {it:it,n:it.mc.length+it.tf.length+it.sa.length,max:it.mc.length*PTS_MC+it.tf.length+it.sa.length*PTS_SA,
+  return {it:it,n:it.mc.length+it.tf.length+it.sa.length,max:examMax(it),
     parts:(it.mc.length?1:0)+(it.tf.length?1:0)+(it.sa.length?1:0)};
 }
 function attemptsOf(def){
@@ -1719,9 +1728,9 @@ function renderDetail(box,m,def){
   var r0=el('div','row');r0.append(back);box.append(r0);
   box.append(el('h4','xtitle',def.title));
   var ul=el('ul','plist');
-  if(it.mc.length)ul.append(el('li','','Phần I · Trắc nghiệm: '+it.mc.length+' câu, mỗi câu '+fmtPts(PTS_MC)+' điểm.'));
-  if(it.tf.length)ul.append(el('li','','Phần II · Đúng sai: '+it.tf.length+' câu, mỗi câu có 4 ý. Đúng 1 ý được 0,1 điểm, 2 ý được 0,25 điểm, 3 ý được 0,5 điểm, đủ 4 ý được 1 điểm.'));
-  if(it.sa.length)ul.append(el('li','','Phần III · Trả lời ngắn: '+it.sa.length+' câu, mỗi câu '+fmtPts(PTS_SA)+' điểm. Nhập đáp án là một số, dùng dấu phẩy hay dấu chấm thập phân đều được.'));
+  if(it.mc.length)ul.append(el('li','','Phần I · Trắc nghiệm (tối đa '+PART_MAX.mc+' điểm): '+it.mc.length+' câu, mỗi câu '+fmtPts(examW(it).mc)+' điểm.'));
+  if(it.tf.length)ul.append(el('li','',(function(){var w=examW(it).tf;return 'Phần II · Đúng sai (tối đa '+PART_MAX.tf+' điểm): '+it.tf.length+' câu, mỗi câu có 4 ý, tối đa '+fmtPts(w)+' điểm. Đúng 1 ý được '+fmtPts(0.1*w)+' điểm, 2 ý được '+fmtPts(0.25*w)+' điểm, 3 ý được '+fmtPts(0.5*w)+' điểm, đủ 4 ý được '+fmtPts(w)+' điểm.'})()));
+  if(it.sa.length)ul.append(el('li','','Phần III · Trả lời ngắn (tối đa '+PART_MAX.sa+' điểm): '+it.sa.length+' câu, mỗi câu '+fmtPts(examW(it).sa)+' điểm. Nhập đáp án là một số, dùng dấu phẩy hay dấu chấm thập phân đều được.'));
   box.append(ul);
   box.append(el('p','','Thời gian làm bài: '+(def.secs/60)+' phút. Điểm tối đa: '+fmtPts(st.max)+'. Hết giờ bài sẽ tự nộp, nên hãy giữ trang mở trong lúc làm bài.'));
   var b=el('button','btn','Bắt đầu thi');b.type='button';b.id='exam-start';b.disabled=!st.n;
@@ -1805,9 +1814,9 @@ function renderFeedback(box){
   card.append(top);
   /* điểm từng phần */
   var parts=[];
-  if(it.mc.length)parts.push({k:'mc',name:'Phần I · Trắc nghiệm',pts:r.mc.pts,max:it.mc.length*PTS_MC,det:r.mc.ok+'/'+it.mc.length+' câu đúng',rate:r.mc.ok/it.mc.length});
-  if(it.tf.length)parts.push({k:'tf',name:'Phần II · Đúng sai',pts:r.tf.pts,max:it.tf.length,det:r.tf.stm+'/'+(it.tf.length*4)+' ý đúng',rate:r.tf.stm/(it.tf.length*4)});
-  if(it.sa.length)parts.push({k:'sa',name:'Phần III · Trả lời ngắn',pts:r.sa.pts,max:it.sa.length*PTS_SA,det:r.sa.ok+'/'+it.sa.length+' câu đúng',rate:r.sa.ok/it.sa.length});
+  if(it.mc.length)parts.push({k:'mc',name:'Phần I · Trắc nghiệm',pts:r.mc.pts,max:PART_MAX.mc,det:r.mc.ok+'/'+it.mc.length+' câu đúng',rate:r.mc.ok/it.mc.length});
+  if(it.tf.length)parts.push({k:'tf',name:'Phần II · Đúng sai',pts:r.tf.pts,max:PART_MAX.tf,det:r.tf.stm+'/'+(it.tf.length*4)+' ý đúng',rate:r.tf.stm/(it.tf.length*4)});
+  if(it.sa.length)parts.push({k:'sa',name:'Phần III · Trả lời ngắn',pts:r.sa.pts,max:PART_MAX.sa,det:r.sa.ok+'/'+it.sa.length+' câu đúng',rate:r.sa.ok/it.sa.length});
   card.append(el('div','psec','Điểm từng phần'));
   parts.forEach(function(x){
     var row=el('div','xfrow');
@@ -2095,16 +2104,18 @@ function tick(){
 }
 function scoreExam(){
   var it=exam.items;
-  var r={mc:{ok:0,pts:0},tf:{ok:0,pts:0,stm:0},sa:{ok:0,pts:0}};
-  it.mc.forEach(function(x,i){if(exam.mc[i]===x.q.a){r.mc.ok++;r.mc.pts+=PTS_MC}});
+  var r={mc:{ok:0,pts:0},tf:{ok:0,pts:0,stm:0},sa:{ok:0,pts:0}},w=examW(it);
+  it.mc.forEach(function(x,i){if(exam.mc[i]===x.q.a){r.mc.ok++;r.mc.pts+=w.mc}});
   it.tf.forEach(function(q,i){
     var k=0;
     for(var j=0;j<4;j++)if(exam.tf[i][j]===q.v[j])k++;
-    r.tf.stm+=k;r.tf.pts+=PTS_TF[k];if(k===4)r.tf.ok++;
+    r.tf.stm+=k;r.tf.pts+=PTS_TF[k]*w.tf;if(k===4)r.tf.ok++;
   });
-  it.sa.forEach(function(q,i){if(saCorrect(exam.sa[i],q.ans)){r.sa.ok++;r.sa.pts+=PTS_SA}});
-  r.pts=r.mc.pts+r.tf.pts+r.sa.pts;
-  r.max=it.mc.length*PTS_MC+it.tf.length+it.sa.length*PTS_SA;
+  it.sa.forEach(function(q,i){if(saCorrect(exam.sa[i],q.ans)){r.sa.ok++;r.sa.pts+=w.sa}});
+  var rr=function(v){return Math.round(v*1000)/1000};
+  r.mc.pts=rr(r.mc.pts);r.tf.pts=rr(r.tf.pts);r.sa.pts=rr(r.sa.pts);
+  r.pts=rr(r.mc.pts+r.tf.pts+r.sa.pts);
+  r.max=examMax(it);
   return r;
 }
 async function finishExam(auto){
