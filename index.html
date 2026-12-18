@@ -1809,7 +1809,7 @@ function renderFeedback(box){
   var ten=r.max>0?Math.round(r.pts/r.max*1000)/100:0;
   var card=el('div','xfb');
   var top=el('div','pres');top.id='exam-res';
-  top.append(el('span','big',fmtPts(ten)+'/10'),el('span','',levelOf(ten)+' · '+fmtPts(r.pts)+'/'+fmtPts(r.max)+' điểm'));
+  top.append(el('span','big',fmtPts(r.pts)+'/'+fmtPts(r.max)),el('span','',levelOf(ten)+' · '+Math.round(ten*10)+'% điểm tối đa'));
   top.append(el('span','hint',(exam.auto?'Hết giờ, bài được nộp tự động. ':'')+'Thời gian làm: '+mmss(exam.used||0)+' / '+mmss(exam.secs)));
   card.append(top);
   /* điểm từng phần */
