@@ -517,6 +517,24 @@ button,input,select,textarea{font-family:inherit}
 .mode{border-radius:999px;padding:8px 16px;font-size:14px;text-align:center}
 .mode[aria-pressed="true"]{background:var(--soft);border-color:var(--pen);color:var(--pen);font-weight:700}
 .xsearch{display:block;width:100%;max-width:360px;font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);margin:6px 0 0}
+.xtools{display:flex;flex-wrap:wrap;gap:8px 12px;margin:4px 0 6px}
+.xchips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 8px;scrollbar-width:thin}
+.xchips .mode{flex:none;white-space:nowrap;padding:6px 14px;font-size:14px}
+.xcnt{display:inline-block;margin-left:8px;min-width:1.6em;padding:0 6px;border-radius:999px;background:var(--bg);color:var(--muted);font-size:12px;font-weight:600;text-align:center}
+.xchips .mode[aria-pressed="true"] .xcnt{background:var(--pen);color:var(--pen-ink)}
+.xgrid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:6px}
+.xcard{padding:14px 16px;gap:4px}
+.xcard h4{font-size:16px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.xcard .xmeta{font-size:13px}
+.xcard .xdone{color:var(--green)}
+.xcard.editing{grid-column:1/-1}
+.xcard.editing h4{display:block}
+.xtags{margin:2px 0 0;gap:4px}
+.xtags .tag{margin:0}
+.xfoot{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:10px}
+.xcard .xfoot .btn{flex:1;width:auto;margin:0;padding:8px 14px}
+.xfoot .tagedit{margin:0;flex:none}
+.xpg{padding:6px 12px;min-width:38px}
 .xsearch:focus-visible{outline:2px solid var(--pen);outline-offset:1px}
 .xgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .xcard{background:var(--surface);border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04);gap:6px}
@@ -940,6 +958,7 @@ var user=null, db=null, me=null, uid=null, isAdmin=false, canWrite=null, hasDb=f
 var renderToken=0, armed=null;
 var profile=null, profileState='loading', students=[], accEdit=false;
 var results=[], resFilter='', resQ='', resShow=20, resArmed=null;
+var X_PER_PAGE=6, xcUI={mode:'',tag:'',q:'',page:1};
 var examSel=null, customExams=[], xaArmed=null, tagEdit=null, xdArmed=null;
 var examMode='chinh-thuc', bankEdit=null, bankArmed=null, customTF=[], customSA=[];
 var exam={phase:'idle',mode:'chinh-thuc',def:null,items:{mc:[],tf:[],sa:[]},mc:[],tf:[],sa:[],start:0,end:0,secs:0,res:null,note:'',timer:null};
@@ -1657,17 +1676,70 @@ function renderCards(box,m){
   var defs=examDefs(m);
   box.append(el('p','note',m.id==='chinh-thuc'?'Chọn một đề để xem chi tiết và bắt đầu làm bài. Điểm tính theo thang 10.':'Chọn một đề để luyện riêng phần này.'));
   if(!defs.length){box.append(el('p','empty','Chưa có đề nào ở mục này.'));return}
-  var sq=document.createElement('input');sq.type='search';sq.className='xsearch';sq.placeholder='Tìm đề thi…';sq.setAttribute('aria-label','Tìm đề thi');
-  sq.addEventListener('input',function(){var v=sq.value.trim().toLowerCase();document.querySelectorAll('#exam .xcard').forEach(function(c){c.hidden=!!v&&c.dataset.t.indexOf(v)<0})});
-  box.append(sq);
-  var g=el('div','xgrid');
-  defs.forEach(function(d){
+  if(xcUI.mode!==m.id){xcUI={mode:m.id,tag:'',q:'',page:1}}
+  var tagCount={};
+  defs.forEach(function(d){d.tags.forEach(function(x){tagCount[x]=(tagCount[x]||0)+1})});
+  var tagList=Object.keys(tagCount).sort(function(a,b){return tagCount[b]-tagCount[a]||a.localeCompare(b,'vi')});
+  if(xcUI.tag&&!tagCount[xcUI.tag])xcUI.tag='';
+  var tools=el('div','xtools');
+  var sq=document.createElement('input');sq.type='search';sq.className='xsearch';sq.placeholder='Tìm đề thi…';sq.setAttribute('aria-label','Tìm đề thi');sq.value=xcUI.q;
+  tools.append(sq);box.append(tools);
+  var chips=null;
+  if(tagList.length){
+    chips=el('div','xchips');chips.setAttribute('role','group');chips.setAttribute('aria-label','Lọc theo thẻ');
+    box.append(chips);
+  }
+  function drawChips(){
+    if(!chips)return;
+    chips.replaceChildren();
+    [''].concat(tagList).forEach(function(t){
+      var b=el('button','mode',t?'#'+t:'Tất cả');b.type='button';
+      var cn=el('span','xcnt',String(t?tagCount[t]:defs.length));b.append(cn);
+      b.setAttribute('aria-pressed',xcUI.tag===t?'true':'false');
+      b.addEventListener('click',function(){xcUI.tag=t;xcUI.page=1;drawChips();drawList()});
+      chips.append(b);
+    });
+  }
+  var holder=el('div');box.append(holder);
+  function drawList(){
+    holder.replaceChildren();
+    var q=xcUI.q.trim().toLowerCase();
+    var list=defs.filter(function(d){
+      if(xcUI.tag&&d.tags.indexOf(xcUI.tag)<0)return false;
+      return !q||(String(d.title).toLowerCase().indexOf(q)>=0||d.tags.join(' ').toLowerCase().indexOf(q)>=0);
+    });
+    var pages=Math.max(1,Math.ceil(list.length/X_PER_PAGE));
+    if(tagEdit){var ix=list.findIndex(function(d){return d.id===tagEdit});if(ix>=0)xcUI.page=Math.floor(ix/X_PER_PAGE)+1}
+    xcUI.page=Math.min(Math.max(1,xcUI.page),pages);
+    if(!list.length){holder.append(el('p','empty','Không có đề nào phù hợp.'));return}
+    var g=el('div','xgrid');
+    list.slice((xcUI.page-1)*X_PER_PAGE,xcUI.page*X_PER_PAGE).forEach(function(d){g.append(mkCard(d))});
+    holder.append(g);
+    if(pages>1){
+      var pg=el('nav','kpager');pg.setAttribute('aria-label','Phân trang đề thi');
+      function go(n){xcUI.page=n;drawList();var t=box.querySelector('.xtools');if(t)t.scrollIntoView({block:'nearest'})}
+      var pv=el('button','btn ghost xpg','‹ Trước');pv.type='button';pv.disabled=xcUI.page<=1;pv.addEventListener('click',function(){go(xcUI.page-1)});
+      pg.append(pv);
+      for(var n=1;n<=pages;n++){
+        if(pages>7&&n!==1&&n!==pages&&Math.abs(n-xcUI.page)>1){if(n===2||n===pages-1)pg.append(el('span','hint','…'));continue}
+        var nb=el('button','btn xpg'+(n===xcUI.page?'':' ghost'),String(n));nb.type='button';
+        if(n===xcUI.page)nb.setAttribute('aria-current','page');
+        nb.setAttribute('aria-label','Trang '+n);
+        (function(k){nb.addEventListener('click',function(){go(k)})})(n);
+        pg.append(nb);
+      }
+      var nx=el('button','btn ghost xpg','Sau ›');nx.type='button';nx.disabled=xcUI.page>=pages;nx.addEventListener('click',function(){go(xcUI.page+1)});
+      pg.append(nx,el('span','hint','Trang '+xcUI.page+'/'+pages+' · '+list.length+' đề'));
+      holder.append(pg);
+    }else holder.append(el('p','note',list.length+' đề'));
+  }
+  sq.addEventListener('input',function(){xcUI.q=sq.value;xcUI.page=1;drawList()});
+  function mkCard(d){
     var s2=defStats(d),at=attemptsOf(d);
     var c=el('div','xcard');c.dataset.t=String(d.title).toLowerCase();
     c.append(el('h4','',d.title));
-    c.append(el('div','xmeta',(d.secs/60)+' phút | Tối đa '+fmtPts(s2.max)+' điểm'));
-    c.append(el('div','xmeta',s2.parts+' phần thi | '+s2.n+' câu hỏi'));
-    if(at.n)c.append(el('div','xmeta','Bạn đã thi '+at.n+' lần, cao nhất '+fmtPts(at.best||0)+' điểm'));
+    c.append(el('div','xmeta',(d.secs/60)+' phút · '+s2.n+' câu · tối đa '+fmtPts(s2.max)+' điểm'));
+    if(at.n)c.append(el('div','xmeta xdone','Đã thi '+at.n+' lần · cao nhất '+fmtPts(at.best||0)+' điểm'));
     var tg=el('div','xtags');
     if(tagEdit===d.id){
       var ti0=document.createElement('input');ti0.type='text';ti0.id='ed-title';ti0.maxLength=120;ti0.value=d.title;
@@ -1711,15 +1783,17 @@ function renderCards(box,m){
         var eb=el('button','plink','Chỉnh sửa');eb.type='button';eb.className='plink tagedit';
         eb.setAttribute('aria-label','Chỉnh sửa '+d.title);
         eb.addEventListener('click',function(){tagEdit=d.id;renderExam()});
-        c.append(eb);
+        c._eb=eb;
       }
     }
     var b=el('button','btn ghost','Chi tiết');b.type='button';
     b.setAttribute('aria-label','Chi tiết '+d.title);
     b.addEventListener('click',function(){examSel=d.id;goFs();renderExam()});
-    c.append(b);g.append(c);
-  });
-  box.append(g);
+    var foot=el('div','xfoot');foot.append(b);if(c._eb)foot.append(c._eb);c.append(foot);
+    if(tagEdit===d.id)c.classList.add('editing');
+    return c;
+  }
+  drawChips();drawList();
 }
 function renderDetail(box,m,def){
   var st=defStats(def),it=st.it;
