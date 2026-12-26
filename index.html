@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-</head>
-<body>
 <title>Toán Anh Tùng</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Serif:wght@400;600&display=swap">
 <style>
@@ -1101,8 +1099,44 @@ body{background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.35
 #tb-theme .i-moon{display:none}
 :root[data-theme="dark"] #tb-streak{color:#FCD34D}:root[data-theme="dark"] #tb-theme .i-sun{display:none}:root[data-theme="dark"] #tb-theme .i-moon{display:block}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tb-streak{color:#FCD34D}:root:not([data-theme="light"]) #tb-theme .i-sun{display:none}:root:not([data-theme="light"]) #tb-theme .i-moon{display:block}}
+/* ==== Chuyển cảnh và phản hồi tương tác ==== */
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,14px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+section[role="tabpanel"]:not([hidden]),#topic-layout:not([hidden]){animation:viewIn .24s cubic-bezier(.22,1,.36,1)}
+#topic-layout section[role="tabpanel"]:not([hidden]){animation:none}
+.hb2 .hb-art svg{animation:floatY 4.5s ease-in-out infinite}
+.ld-card,.xcard,.kpi,.hcard,.hdoc,.home-side .dcard,#home-dash .dc,.lbt3 li,.mission-row .mi,.wd i,.tab,.tbpill,.xp-chip,.ld-all,.ld-n button,.pnb{transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s,border-color .18s,background-color .18s}
+@media (hover:hover) and (pointer:fine){
+  .ld-card:hover,#p-phong-thi .xcard:not(.editing):hover{transform:translateY(-3px)}
+  #home-dash .dc:hover,.home-side .dcard:hover,.kpi:hover,.hdoc:hover{transform:translateY(-2px)}
+  .wd:hover i{transform:scale(1.1)}
+  .lbt3 li:not(.lbt-empty):hover{transform:translateX(2px)}
+  .mission-row:hover .mi{transform:scale(1.06)}
+  .btn:hover:not(:active):not(:disabled),.tab:hover:not(:active),.tbpill:hover:not(:active),.xp-chip:hover:not(:active),.ld-all:hover:not(:active),.ld-n button:hover:not(:active){transform:translateY(-1px)}
+}
+.tab:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.tab[aria-selected="true"]:active{box-shadow:0 1px 0 #E5A800}
+.tbpill:active,.xp-chip:active,.ld-n button:active{transform:translateY(1px)}
+.ld-all:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.fab-top{position:fixed;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:40;display:grid;place-items:center;width:50px;height:50px;padding:0;border:2px solid #E5A800;border-radius:16px;background:#FFCE2B;color:#241900;box-shadow:0 4px 0 #E5A800,0 10px 22px rgba(15,23,42,.18);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .2s,transform .2s cubic-bezier(.22,1,.36,1),visibility .2s,box-shadow .12s}
+.fab-top.show{opacity:1;visibility:visible;transform:none}
+.fab-top.show:hover{transform:translateY(-2px)}
+.fab-top.show:active{transform:translateY(3px);box-shadow:0 1px 0 #E5A800}
+.fab-top:focus-visible{outline:3px solid var(--pen);outline-offset:3px}
+.fab-top svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+body.running .fab-top{display:none}
+.search-kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);min-width:22px;padding:1px 6px;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:7px;background:var(--surface);color:var(--muted);font:700 12px/1.4 var(--font-body);text-align:center;pointer-events:none}
+.gsearch input:focus~.search-kbd,.gsearch input:not(:placeholder-shown)~.search-kbd{display:none}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:60;transform:translate(-50%,0);max-width:min(420px,calc(100vw - 40px));padding:11px 20px;border:2px solid #E5A800;border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:0 4px 0 #E5A800,0 14px 30px rgba(15,23,42,.22);font-family:var(--font-head);font-size:15px;font-weight:700;text-align:center;pointer-events:none;animation:toastIn .22s cubic-bezier(.22,1,.36,1)}
+@media (max-width:860px),(hover:none){.search-kbd{display:none}}
+@media (max-width:720px){.fab-top{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:14px}.fab-top svg{width:19px;height:19px}.toast{bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.ld-card:hover,.xcard:hover,.dc:hover,.dcard:hover,.kpi:hover,.hdoc:hover,.wd:hover i,.lbt3 li:hover,.mission-row:hover .mi{transform:none!important}}
 </style>
+</head>
+<body>
 
+<button type="button" class="fab-top" id="fab-top" aria-label="Lên đầu trang" title="Lên đầu trang" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/></svg></button>
 <div class="wrap">
   <div class="app">
   <aside class="sidebar">
@@ -1110,6 +1144,7 @@ body{background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.35
       <div class="brand"><span class="logo" aria-hidden="true">T<i></i></span><div class="brandtx"><h1>Toán Anh Tùng</h1><span>Chinh phục Toán THPT 10 · 11 · 12</span></div></div>
       <div class="gsearch" id="gsearch" role="search">
         <input type="search" id="gs-in" placeholder="Tìm chuyên đề, đề thi, tài liệu, nhiệm vụ…" aria-label="Tìm kiếm nhanh" autocomplete="off" maxlength="60">
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
         <div class="gs-res" id="gs-res" hidden></div>
       </div>
       <div class="tb-r">
@@ -4235,12 +4270,12 @@ function claimMission(id){
   var m=missionList().filter(function(x){return x.id===id})[0];
   if(!m||!m.done||study.claimed[m.id])return;
   study.claimed[m.id]=true;study.xp=Math.max(0,Math.floor(study.xp||0))+m.xp;
-  msSave();
+  msSave();toast('🎁 Nhận +'+m.xp+' XP');
 }
 function claimAll(){
-  var n=0;
+  var n=0,x0=study.xp||0;
   missionList().forEach(function(m){if(m.done&&!study.claimed[m.id]){study.claimed[m.id]=true;study.xp=Math.max(0,Math.floor(study.xp||0))+m.xp;n++}});
-  if(n)msSave();
+  if(n){msSave();toast('🎁 Nhận +'+((study.xp||0)-x0)+' XP từ '+n+' nhiệm vụ')}
 }
 var MS_KIND={day:'Nhiệm vụ ngày',week:'Thử thách tuần',ms:'Cột mốc'};
 function renderMissions(){
@@ -4343,7 +4378,7 @@ function initTopbar(){
   inp.addEventListener('focus',draw);
   inp.addEventListener('blur',function(){setTimeout(close,120)});
   inp.addEventListener('keydown',function(e){
-    if(e.key==='Escape'){inp.value='';close()}
+    if(e.key==='Escape'){inp.value='';close();inp.blur()}
     else if(e.key==='ArrowDown'&&cur2.length){e.preventDefault();sel=(sel+1)%cur2.length;mark()}
     else if(e.key==='ArrowUp'&&cur2.length){e.preventDefault();sel=(sel+cur2.length-1)%cur2.length;mark()}
     else if(e.key==='Enter'&&cur2.length){e.preventDefault();pick(cur2[sel])}
@@ -5095,6 +5130,33 @@ document.querySelectorAll('.scard[data-go]').forEach(function(b){b.addEventListe
 (function(){var w=$('#who');w.setAttribute('role','button');w.tabIndex=0;
   w.addEventListener('click',function(){goTab('tai-khoan')});
   w.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();goTab('tai-khoan')}});})();
+/* ---------- Thao tác nhanh: nút lên đầu trang, phím tắt tìm kiếm, toast ---------- */
+var toastT=null;
+function toast(msg){
+  var t=$('#toast');if(t)t.remove();
+  t=el('div','toast',msg);t.id='toast';t.setAttribute('role','status');document.body.append(t);
+  clearTimeout(toastT);toastT=setTimeout(function(){t.remove()},2400);
+}
+(function(){
+  var f=$('#fab-top'),on=false;
+  function upd(){var v=window.scrollY>280;if(v===on)return;on=v;f.classList.toggle('show',v);f.tabIndex=v?0:-1}
+  window.addEventListener('scroll',upd,{passive:true});upd();
+  f.addEventListener('click',function(){
+    var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({top:0,behavior:rm?'auto':'smooth'});
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.defaultPrevented||e.isComposing||e.altKey)return;
+    var k=(e.ctrlKey||e.metaKey)&&!e.shiftKey&&String(e.key).toLowerCase()==='k',sl=e.key==='/'&&!e.ctrlKey&&!e.metaKey;
+    if(!k&&!sl)return;
+    /* đang làm bài hoặc đang mở hộp thoại thì không mở tìm kiếm */
+    if(testRunning()||leaveDlg||idleDlg||document.querySelector('.lvovl'))return;
+    var t=e.target;
+    if(sl&&t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
+    var inp=$('#gs-in');if(!inp)return;
+    e.preventDefault();inp.focus();inp.select();
+  });
+})();
 initTopbar();selectTopic();renderExam();renderDocFilter();renderDocs();
 init();
 </script>
