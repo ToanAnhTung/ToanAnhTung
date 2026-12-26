@@ -285,6 +285,21 @@ h3{font-family:var(--font-math);font-size:20px;margin:0 0 4px;font-weight:600}
 .hist{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .hist .sc{font-family:var(--font-math);font-weight:600}
 .gap{margin-top:24px}
+.stf{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.stf select{width:auto;max-width:100%}
+.stc{padding-top:24px}
+.stc h4{margin:0 0 8px}
+.stc-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px}
+.stc-g{display:flex;height:120px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.stc-c{position:relative;flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center}
+.stc-c i{width:calc(100% - 2px);max-width:24px;background:var(--pen);border-radius:4px 4px 0 0}
+.stc-c:hover{background:var(--soft)}
+.stc-c span{position:absolute;top:100%;margin-top:4px;font-size:12px;line-height:1.2;color:var(--muted);white-space:nowrap}
+.str{display:grid;grid-template-columns:190px 1fr 88px;align-items:center;gap:4px 12px;margin-top:8px;font-size:14px}
+.str-b{height:12px;border-radius:4px;background:var(--soft)}
+.str-b i{display:block;height:100%;background:var(--pen);border-radius:4px}
+.str b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.str{grid-template-columns:1fr auto}.str-b{grid-row:2;grid-column:1/-1}}
 .upl{padding-bottom:18px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
@@ -1277,6 +1292,12 @@ body.running .fab-top{display:none}
       <h3 id="roster-title">Học sinh đã đăng ký</h3>
       <div id="roster"></div>
     </div>
+    <div class="panel gap" id="stats-panel" hidden>
+      <p class="label">Dành cho giáo viên</p>
+      <h3>Số liệu làm bài</h3>
+      <p class="sub">Số đếm gộp theo tuần, không gắn với học sinh nào. Không tính bài làm của tài khoản quản trị.</p>
+      <div id="stats"></div>
+    </div>
   </section>
 
   <section id="p-tai-lieu" role="tabpanel" aria-labelledby="t-tai-lieu" hidden>
@@ -1688,6 +1709,7 @@ function setTab(id){
   $('#p-bang-xep-hang').hidden=tab!=='bang-xep-hang';
   if(tab==='bang-xep-hang')updateLb();
   if(tab==='nhiem-vu')renderMissions();
+  if(tab==='tai-khoan')stLoad();
   $('#topic-layout').hidden=tab==='trang-chu'||tab==='phong-thi'||tab==='tai-lieu'||tab==='tai-khoan'||tab==='giao-dien'||tab==='nhiem-vu'||tab==='bang-xep-hang';
   $('#topic-layout').classList.toggle('solo',tab==='luyen-de');
   $('#p-luyen-de').hidden=tab!=='luyen-de';
@@ -1886,6 +1908,7 @@ function pracStart(){
   prac.secs=PRAC_SECS;prac.paused=0;prac.start=Date.now();prac.end=prac.start+PRAC_SECS*1000;
   clearInterval(prac.timer);prac.timer=setInterval(pracTick,1000);
   syncUnload();
+  stStart('l');
   renderPracRun();var p=$('#prac-panel');if(p)p.scrollIntoView({block:'start'});
 }
 function pracTick(){
@@ -1905,6 +1928,7 @@ function pracFinish(auto){
   clearInterval(prac.timer);prac.timer=null;
   prac.used=Math.min(prac.secs,Math.max(0,Math.round((Date.now()-prac.start-(prac.paused||0))/1000)));
   prac.auto=!!auto;
+  stEnd(auto?2:1);
   prac.res=pracScore();prac.phase='done';prac.mc.done=true;
   pracMarkDone();
   notePass(prac.res.ten);
@@ -1913,6 +1937,7 @@ function pracFinish(auto){
   renderPracRun();var p=$('#prac-panel');if(p)p.scrollIntoView({block:'start'});
 }
 function cancelPrac(){
+  stEnd(3);
   clearInterval(prac.timer);
   prac={phase:'setup'};
   closeLeave();syncUnload();leaveFs();renderPracSetup();
@@ -2008,7 +2033,7 @@ function pracDoneBtns(){
     prac={phase:'run',redo:true,ids:ids,items:items,mc:{sel:[],done:false},tf:items.tf.map(function(){return [null,null,null,null]}),sa:items.sa.map(function(){return ''}),res:null,cur:0,flag:[]};
     if(!inFs())goFs();
     prac.secs=PRAC_SECS;prac.paused=0;prac.start=Date.now();prac.end=prac.start+PRAC_SECS*1000;
-    prac.timer=setInterval(pracTick,1000);syncUnload();
+    prac.timer=setInterval(pracTick,1000);syncUnload();stStart('l');
     renderPracRun();var p=$('#prac-panel');if(p)p.scrollIntoView({block:'start'});
   });
   var back=el('button','btn ghost','Chọn lại chuyên đề');back.type='button';back.id='prac-back';
@@ -2820,6 +2845,7 @@ function showIdle(){
   go.focus();
 }
 function idleCancel(isExam){
+  stEnd(4);
   if(isExam)cancelExam();else cancelPrac();
   var prev=document.activeElement;
   var ov=el('div','lvovl'),box=el('div','lvbox');
@@ -2851,6 +2877,7 @@ function syncUnload(){
   window.onbeforeunload=(exam.phase==='run'||prac.phase==='run')?function(e){e.preventDefault();e.returnValue='';return ''}:null;
 }
 function cancelExam(){
+  stEnd(3);
   clearInterval(exam.timer);exam.timer=null;
   exam.phase='idle';exam.res=null;exam.mc=[];exam.tf=[];exam.sa=[];exam.note='';
   examSel=null;closeLeave();syncUnload();leaveFs();renderExam();
@@ -2898,6 +2925,131 @@ function onFsChange(){
 document.addEventListener('fullscreenchange',onFsChange);
 document.addEventListener('webkitfullscreenchange',onFsChange);
 
+/* ---------- Số liệu chung: chỉ cộng số đếm theo tuần, không kèm tên, email, mã tài khoản hay mốc thời gian ----------
+   stats/{thứ Hai của tuần} = {khóa: số lượt}. Khóa = l (Luyện đề) hoặc p (Phòng thi), rồi:
+   s00-23 giờ bắt đầu · e00-23 giờ dừng · o01-05 cách kết thúc · q01-99 câu đang mở khi bỏ dở · x01-03 phần đang mở khi bỏ dở */
+var ST_KEY='mt-stat',ST_OUT=['Nộp bài','Hết giờ, tự nộp','Bấm thoát giữa chừng','Treo máy, bài bị hủy','Đóng trang giữa chừng'];
+var ST_X={mc:1,tf:2,sa:3},stRun=null,stUI={weeks:4,kind:''},stDocs=null,stFail=false,stSeq=0;
+function stLocal(t){return new Date(t+7*36e5)} /* giờ Việt Nam */
+function stHour(t){return p2(stLocal(t).getUTCHours())}
+function stWeek(t){var d=stLocal(t);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
+function stSend(week,keys){
+  var inc=window.firebase&&firebase.firestore&&firebase.firestore.FieldValue;
+  if(!(inc&&db&&uid)||isAdmin)return;
+  var o={};keys.forEach(function(k){o[k]=inc.increment(1)});
+  try{db.collection('stats').doc(week).set(o,{merge:true}).catch(function(){})}catch(e){}
+}
+function stEndKeys(code,t){
+  var p=stRun,k=[p+'e'+stHour(t),p+'o0'+code];
+  if(code>2){
+    var r=p==='p'?exam:prac,i=r.cur||0,f=r.flat&&r.flat[i];
+    if(f)k.push(p+'q'+p2(Math.min(99,i+1)),p+'x0'+ST_X[f.k]);
+  }
+  return k;
+}
+function stStart(p){
+  stFlush(0);
+  stRun=p;var t=Date.now();
+  stSend(stWeek(t),[p+'s'+stHour(t)]);
+}
+function stEnd(code){
+  if(!stRun)return;
+  var t=code===4?idleAt:Date.now(),k=stEndKeys(code,t);
+  stRun=null;stForget();
+  stSend(stWeek(t),k);
+}
+/* Đóng trang thì không kịp gửi: ghi tạm trên máy, lần mở web sau mới cộng vào */
+function stForget(){try{localStorage.removeItem(ST_KEY)}catch(e){}}
+function stHold(){
+  if(!stRun||isAdmin)return;
+  var t=Date.now();
+  try{localStorage.setItem(ST_KEY,JSON.stringify({t:t,w:stWeek(t),k:stEndKeys(5,t)}))}catch(e){}
+}
+function stFlush(minAge){
+  if(!(db&&uid)||isAdmin)return;
+  try{
+    var v=JSON.parse(localStorage.getItem(ST_KEY)||'null');
+    if(!v||Date.now()-v.t<minAge)return;
+    stForget();stSend(v.w,v.k);
+  }catch(e){stForget()}
+}
+document.addEventListener('visibilitychange',function(){if(!stRun)return;if(document.hidden)stHold();else stForget()});
+window.addEventListener('pagehide',stHold);
+window.addEventListener('pageshow',function(){if(stRun)stForget()});
+
+function stLoad(){
+  if(!(db&&isAdmin))return;
+  var n=++stSeq,ids=[],t=Date.now();
+  for(var i=0;i<8;i++)ids.push(stWeek(t-i*7*864e5));
+  Promise.all(ids.map(function(id){return db.collection('stats').doc(id).get()})).then(function(ds){
+    if(n!==stSeq)return;
+    stFail=false;stDocs=ds.map(function(d){return (d.exists&&d.data())||{}});renderStats();
+  },function(){if(n!==stSeq)return;stFail=true;renderStats()});
+}
+function stSum(letter,num){
+  var t=0;
+  stDocs.slice(0,stUI.weeks).forEach(function(d){
+    (stUI.kind?[stUI.kind]:['l','p']).forEach(function(p){t+=+d[p+letter+p2(num)]||0});
+  });
+  return t;
+}
+function stCols(title,vals,name,ticks){
+  var max=Math.max.apply(null,vals),top=vals.indexOf(max),box=el('div','stc'),h=el('div','stc-h');
+  var rest=max?'Nhiều nhất: '+name(top)+' ('+nf(max)+' lượt)':'Chưa có lượt nào',out=el('span','hint',rest);
+  h.append(el('h4','',title),out);
+  var g=el('div','stc-g');g.setAttribute('role','img');
+  g.setAttribute('aria-label',title+'. '+(vals.map(function(v,i){return v?name(i)+': '+v:''}).filter(Boolean).join(', ')||'Chưa có lượt nào'));
+  vals.forEach(function(v,i){
+    var c=el('div','stc-c'),b=el('i');b.style.height=v?Math.max(2,v/max*100)+'%':'0';
+    c.append(b);if(ticks(i))c.append(el('span','',String(ticks(i))));
+    c.addEventListener('pointerenter',function(){out.textContent=name(i)+': '+nf(v)+' lượt'});
+    g.append(c);
+  });
+  g.addEventListener('pointerleave',function(){out.textContent=rest});
+  box.append(h,g);return box;
+}
+function stRows(title,rows,total){
+  var box=el('div','stc');box.append(el('h4','',title));
+  rows.forEach(function(r){
+    var pc=total?r[1]/total*100:0,d=el('div','str'),bar=el('div','str-b'),i=el('i');
+    i.style.width=pc+'%';bar.append(i);
+    d.append(el('span','',r[0]),bar,el('b','',nf(r[1])+' ('+Math.round(pc)+'%)'));box.append(d);
+  });
+  return box;
+}
+function renderStats(){
+  var panel=$('#stats-panel'),ok=!!(db&&isAdmin);
+  panel.hidden=!ok;if(!ok)return;
+  var box=$('#stats');box.replaceChildren();
+  if(stFail){box.append(el('p','err','Chưa đọc được số liệu. Kiểm tra mạng và quy tắc Firebase cho mục stats rồi tải lại trang.'));return}
+  if(!stDocs){box.append(el('p','empty','Đang tải…'));return}
+  function pick(id,label,opts,val,set){
+    var s=document.createElement('select');s.id=id;s.setAttribute('aria-label',label);
+    opts.forEach(function(o){var x=el('option','',o[1]);x.value=o[0];s.append(x)});
+    s.value=val;s.addEventListener('change',function(){set(s.value);renderStats();$('#'+id).focus()});return s;
+  }
+  var f=el('div','stf');
+  f.append(pick('st-weeks','Khoảng thời gian',[['1','Tuần này'],['4','4 tuần gần nhất'],['8','8 tuần gần nhất']],String(stUI.weeks),function(v){stUI.weeks=+v}),
+    pick('st-kind','Khu vực',[['','Luyện đề và Phòng thi'],['l','Luyện đề'],['p','Phòng thi']],stUI.kind,function(v){stUI.kind=v}));
+  box.append(f);
+  function list(letter,from,to){var a=[];for(var i=from;i<=to;i++)a.push(stSum(letter,i));return a}
+  function sum(a){return a.reduce(function(x,y){return x+y},0)}
+  var st=list('s',0,23),en=list('e',0,23),ou=list('o',1,5),n=sum(st),done=sum(ou);
+  if(!n&&!done){box.append(el('p','empty','Chưa có số liệu trong khoảng này.'));return}
+  function hr(i){return i+' giờ'}
+  function ht(i){return i%6===0||i===23?i+'h':''}
+  var open=Math.max(0,n-done),rows=ST_OUT.map(function(x,i){return [x,ou[i]]});
+  if(open)rows.push(['Đang làm hoặc không rõ',open]);
+  box.append(stCols('Giờ bắt đầu làm bài',st,hr,ht),stCols('Giờ dừng làm bài',en,hr,ht),
+    stRows('Kết thúc thế nào ('+nf(Math.max(n,done))+' lượt làm bài)',rows,Math.max(n,done)));
+  var xs=list('x',1,3),q=list('q',1,99),last=0;
+  q.forEach(function(v,i){if(v)last=i+1});
+  if(last){
+    box.append(stRows('Phần đang mở khi bỏ dở',[['Phần I · Trắc nghiệm',xs[0]],['Phần II · Đúng sai',xs[1]],['Phần III · Trả lời ngắn',xs[2]]],sum(xs)),
+      stCols('Câu đang mở khi bỏ dở',q.slice(0,Math.max(10,last)),function(i){return 'Câu '+(i+1)},function(i){return i===0||(i+1)%5===0?i+1:''}));
+  }
+}
+
 /* ---------- Làm bài, nộp bài, tính điểm ---------- */
 function startExam(){
   if(needLogin())return;
@@ -2914,6 +3066,7 @@ function startExam(){
   exam.phase='run';exam.paused=0;exam.start=Date.now();exam.end=exam.start+def.secs*1000;
   clearInterval(exam.timer);exam.timer=setInterval(tick,1000);
   syncUnload();
+  stStart('p');
   renderExam();
 }
 function tick(){
@@ -2941,6 +3094,7 @@ function scoreExam(){
 async function finishExam(auto){
   if(exam.phase!=='run')return;
   clearInterval(exam.timer);exam.timer=null;
+  stEnd(auto?2:1);
   var res=scoreExam();
   notePass(res.max>0?res.pts/res.max*10:0);
   actExam(res);
@@ -5105,6 +5259,7 @@ async function init(){
   if(!db)docsState='off';
   renderWho();renderAccount();renderRoster();renderNotes();renderComposer();renderPosts();renderHistory();renderUpload();renderDocs();renderAdd();renderHidden();renderBank();
   if(!db)return;
+  stFlush(2*36e5);renderStats();if(tab==='tai-khoan')stLoad();
   if(uid){
     try{
       db.collection('data/users/'+uid).onSnapshot(function(snap){
