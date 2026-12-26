@@ -2314,7 +2314,7 @@ function examDefs(m){
   if(m.id===DONE_MODE.id)return doneExams();
   return withTags(m,examDefsRaw(m));
 }
-var PART_NAME={p1:'Phần I',p2:'Phần II',p3:'Phần III'};
+var PART_NAME={p1:'Phần I',p2:'Phần II',p3:'Phần III'}, PART_SECS={p1:1200,p2:1800,p3:2400}; /* 20, 30, 40 phút */
 function examDefsRaw(m){
   var out=autoExams(m),part={p1:'mc',p2:'tf',p3:'sa'}[m.id];
   customExams.forEach(function(d){
@@ -2322,7 +2322,7 @@ function examDefsRaw(m){
     if(part&&d.split===true&&d.mode==='chinh-thuc'&&d.qs){
       var qs={mc:[],tf:[],sa:[]};
       qs[part]=part==='mc'?(d.qs.mc||[]).filter(validQ).map(function(q){return {q:{t:q.t,o:q.o,a:q.a,e:q.e||'',img:imgOk(q.img)?q.img:''},topic:''}}):(d.qs[part]||[]).filter(part==='tf'?validTF:validSA);
-      if(qs[part].length)out.push({id:'c-'+d.id+'-'+m.id,from:d.id,mode:m.id,title:String(d.title||'Đề không tên')+' · '+PART_NAME[m.id],secs:m.secs,items:qs});
+      if(qs[part].length)out.push({id:'c-'+d.id+'-'+m.id,from:d.id,mode:m.id,title:String(d.title||'Đề không tên')+' · '+PART_NAME[m.id],secs:PART_SECS[m.id],items:qs});
       return;
     }
     if(d.mode!==m.id||!d.qs)return;
@@ -3273,7 +3273,7 @@ function buildXForm(box,m){
   info.append(el('p','','Mỗi dòng trong file gồm các cột, ngăn cách bằng dấu chấm phẩy:'));
   fm.fmt.forEach(function(x){var p=el('p','');p.append(el('code','',x));info.append(p)});
   info.append(el('p','',fm.note+' Công thức viết theo LaTeX trong dấu đô la. Ô nào có dấu chấm phẩy (ví dụ khoảng (-1; 1)) cần đặt trong dấu ngoặc kép, Excel tự thêm khi bạn lưu dạng CSV UTF-8.'));
-  if(m.id==='chinh-thuc')info.append(el('p','','Đề có đủ 3 phần sẽ tự tách thêm vào mục Phần I, Phần II và Phần III (30 phút mỗi phần).'));
+  if(m.id==='chinh-thuc')info.append(el('p','','Đề có đủ 3 phần sẽ tự tách thêm vào mục Phần I (20 phút), Phần II (30 phút) và Phần III (40 phút).'));
   box.append(info);
   var det=document.createElement('details');det.className='sample';
   det.append(el('summary','','Xem dòng mẫu'));
