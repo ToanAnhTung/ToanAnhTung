@@ -9,8 +9,8 @@
       d.textContent=t;document.body.insertBefore(d,document.body.firstChild);
     });
   }
-  if(typeof firebase==='undefined'){banner('Không tải được Firebase. Kiểm tra kết nối mạng rồi tải lại trang. Tạm thời bạn chỉ làm bài được, chưa đăng nhập hay lưu được.');return}
-  if(!cfg||!cfg.apiKey||/DAN_|DIEN_|XXXX/.test(cfg.apiKey)){banner('Chưa cấu hình Firebase. Mở file firebase-config.js và dán thông tin dự án Firebase vào. Tạm thời bạn chỉ làm bài được, chưa đăng nhập hay lưu được.');return}
+  if(typeof firebase==='undefined'){banner('Không tải được Firebase. Kiểm tra kết nối mạng rồi tải lại trang. Hiện chưa đăng nhập được nên chưa làm bài được.');return}
+  if(!cfg||!cfg.apiKey||/DAN_|DIEN_|XXXX/.test(cfg.apiKey)){banner('Chưa cấu hình Firebase. Mở file firebase-config.js và dán thông tin dự án Firebase vào. Hiện chưa đăng nhập được nên chưa làm bài được.');return}
   firebase.initializeApp(cfg);
   var auth=firebase.auth(),fs=firebase.firestore();
   auth.languageCode='vi';
