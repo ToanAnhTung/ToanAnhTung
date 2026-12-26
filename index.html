@@ -2344,13 +2344,24 @@ function attemptsOf(def){
   exams.forEach(function(x){if(x.examId===def.id){n++;if(typeof x.pts==='number'&&(best===null||x.pts>best))best=x.pts}});
   return {n:n,best:best};
 }
+/* Thứ tự ở Phòng thi: đề chưa làm → đề đã làm nhưng chưa quá 5 điểm → đề đã trên 5 điểm (thang 10).
+   Trong mỗi nhóm, đề giáo viên đăng mới nhất đứng trước, đề mẫu tự sinh đứng sau. */
+var EX_DONE=5;
+function orderExams(defs){
+  var best={},ts={};
+  exams.forEach(function(x){var v=score10(x);if(v===null)v=0;if(best[x.examId]===undefined||v>best[x.examId])best[x.examId]=v});
+  customExams.forEach(function(d){ts['c-'+d.id]=+d.ts||0});
+  function grp(d){var b=best[d.id];return b===undefined?0:(b>EX_DONE?2:1)}
+  return defs.map(function(d,i){return {d:d,i:i,g:grp(d),t:d.custom?ts[d.id]||0:-1}})
+    .sort(function(a,b){return a.g-b.g||b.t-a.t||a.i-b.i}).map(function(x){return x.d});
+}
 function renderIdle(box,m){
   var def=selDef();
   if(!def){examSel=null;renderCards(box,m);return}
   renderDetail(box,m,def);
 }
 function renderCards(box,m){
-  var defs=examDefs(m);
+  var defs=orderExams(examDefs(m));
   box.append(el('p','note',m.id==='chinh-thuc'?'Chọn một đề để xem chi tiết và bắt đầu làm bài. Điểm tính theo thang 10.':'Chọn một đề để luyện riêng phần này.'));
   if(!defs.length){box.append(el('p','empty','Chưa có đề nào ở mục này.'));return}
   if(xcUI.mode!==m.id){xcUI={mode:m.id,tag:'',q:'',page:1}}
@@ -5066,8 +5077,9 @@ async function init(){
           else if(id==='study')sd=v;
         });
         ne.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+        var exSig=ne.length+'|'+(ne[0]?ne[0].ts:''),exChg=exSig!==exams.length+'|'+(exams[0]?exams[0].ts:'');
         progress=np;notes=nn;exams=ne;profile=pf;profileState='ready';if(sd){mergeStudy(sd);updateDash();renderQuiz()}studyRemote=true;
-        renderTopics();renderBest();renderHistory();syncNote();renderAccount();renderWho();
+        renderTopics();renderBest();renderHistory();syncNote();renderAccount();renderWho();if(exChg)refreshIdle();
       },function(){profileState='failed';renderAccount()});
     }catch(e){}
   }
