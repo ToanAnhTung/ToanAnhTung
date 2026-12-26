@@ -4544,8 +4544,19 @@ function lbMine(){
   var li=levelInfo(study.xp||0);
   return {name:String(lbName()).slice(0,60),hide:!!study.lbHide,streak:Math.min(400,sk.now),last:last,bestSecs:Math.min(604800,Math.floor(week)),bestDay:dayKey(),xp:Math.max(0,Math.floor(study.xp||0)),level:li.lv};
 }
+/* Tài khoản quản trị không lên bảng xếp hạng: gỡ dòng đã đăng trước đây. Nếu quy tắc không cho xóa thì đưa về 0 để không ai thấy. */
+var lbAdmDone=false;
+async function hideAdminBoard(){
+  if(lbAdmDone)return;lbAdmDone=true;
+  var ref=db.collection('leaderboard').doc(uid);
+  try{await ref.delete()}
+  catch(e){
+    try{await ref.set({name:'Quản trị',hide:true,streak:0,last:'',bestSecs:0,bestDay:dayKey(),ts:Date.now()})}catch(e2){lbAdmDone=false}
+  }
+}
 async function publishBoard(force){
   if(!(hasDb&&db&&uid))return;
+  if(isAdmin){hideAdminBoard();return}
   var m=lbMine();
   if(lbNoXp){delete m.xp;delete m.level}
   var sig=JSON.stringify(m);
@@ -4578,7 +4589,7 @@ function fmtDur(sec){
 }
 function lbBuildRows(){
   var rows=lbRows.filter(function(r){return r.uid!==uid});
-  if(hasDb&&uid)rows.push(Object.assign({uid:uid,me:true},lbMine()));
+  if(hasDb&&uid&&!isAdmin)rows.push(Object.assign({uid:uid,me:true},lbMine()));
   return rows;
 }
 function lbList(title,iconPath,sub,items,fmt,valOf,subOf,meRow,meRank){
@@ -4659,7 +4670,7 @@ function updateLb(){
   var kp=$('#lb-kpis');if(!kp)return;
   ['xp','streak','week'].forEach(function(c){var b=$('#lbc-'+c);if(b)b.setAttribute('aria-pressed',lbCrit===c?'true':'false')});
   var signed=!!(hasDb&&uid),tog=$('#lb-tog'),chk=$('#lb-show');
-  tog.hidden=!signed;
+  tog.hidden=!signed||isAdmin;
   if(chk&&chk!==document.activeElement)chk.checked=!study.lbHide;
   kp.replaceChildren();var pod=$('#lb-podium');pod.replaceChildren();var tb=$('#lb-table');tb.replaceChildren();
   var mt=$('#lb-me-t');mt.replaceChildren();
@@ -4668,7 +4679,7 @@ function updateLb(){
     kp.append(el('p','lbempty','Đăng nhập để xem bảng xếp hạng và góp mặt cùng các bạn.'));
     pod.hidden=true;$('#lb-mebar').hidden=true;tb.parentNode.hidden=true;return;
   }
-  pod.hidden=false;$('#lb-mebar').hidden=false;tb.parentNode.hidden=false;
+  pod.hidden=false;$('#lb-mebar').hidden=isAdmin;tb.parentNode.hidden=false;
   $('#lb-sub').textContent=lbLoaded?'Xếp hạng theo '+({xp:'XP và Level',streak:'chuỗi ngày học',week:'thời gian học 7 ngày qua'})[lbCrit]+'. '+lbBuildRows().length+' thành viên. Cập nhật vài phút một lần.':'Đang tải bảng xếp hạng…';
   var rows=lbSorted(lbCrit),mi=rows.findIndex(function(r){return r.me}),mine=mi>=0?rows[mi]:null;
   // KPI
@@ -4677,7 +4688,7 @@ function updateLb(){
   kp.append(
     kpi('gold','👑','Quán quân hiện tại',top?lbNm(top)+(top.me?' (bạn)':''):'Chưa có'),
     kpi('pink','🔥','Chuỗi dài nhất hiện nay',stk&&stk.streak>0?stk.streak+' ngày liên tiếp':'Chưa có'),
-    kpi('teal','✨','XP của bạn (Lv.'+levelInfo(myx).lv+')',nf(myx)+' XP')
+    isAdmin?kpi('teal','👥','Học sinh trên bảng',String(lbBuildRows().length)):kpi('teal','✨','XP của bạn (Lv.'+levelInfo(myx).lv+')',nf(myx)+' XP')
   );
   // bục vinh danh
   var deco=el('div','pdeco');deco.setAttribute('aria-hidden','true');deco.innerHTML=POD_DECO;pod.append(deco);
