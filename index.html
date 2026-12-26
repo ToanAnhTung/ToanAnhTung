@@ -1119,6 +1119,7 @@ section[role="tabpanel"]:not([hidden]),#topic-layout:not([hidden]){animation:vie
 .tab[aria-selected="true"]:active{box-shadow:0 1px 0 #E5A800}
 .tbpill:active,.xp-chip:active,.ld-n button:active{transform:translateY(1px)}
 .ld-all:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.slide-in{animation:viewIn .28s cubic-bezier(.22,1,.36,1) backwards}
 .fab-top{position:fixed;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:40;display:grid;place-items:center;width:50px;height:50px;padding:0;border:2px solid #E5A800;border-radius:16px;background:#FFCE2B;color:#241900;box-shadow:0 4px 0 #E5A800,0 10px 22px rgba(15,23,42,.18);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .2s,transform .2s cubic-bezier(.22,1,.36,1),visibility .2s,box-shadow .12s}
 .fab-top.show{opacity:1;visibility:visible;transform:none}
 .fab-top.show:hover{transform:translateY(-2px)}
@@ -4372,6 +4373,15 @@ function searchItems(){
   (lbRows||[]).forEach(function(r){if(!r.hide&&r.uid!==uid&&r.name)out.push({g:'Bảng xếp hạng',t:r.name,k:nrm(r.name),go:function(){goTab('bang-xep-hang')}})});
   return out;
 }
+/* Chạy lại hiệu ứng trượt nhẹ khi đổi nội dung trong cùng một tab */
+function slideIn(sels){
+  sels.forEach(function(q,i){
+    var n=$(q);if(!n||n.hidden)return;
+    n.classList.remove('slide-in');void n.offsetWidth;
+    n.style.animationDelay=i*35+'ms';n.classList.add('slide-in');
+    n.addEventListener('animationend',function h(e){if(e.target!==n)return;n.removeEventListener('animationend',h);n.classList.remove('slide-in');n.style.animationDelay=''});
+  });
+}
 function initTopbar(){
   var inp=$('#gs-in'),res=$('#gs-res'),sel=0,cur2=[];
   function close(){res.hidden=true;res.replaceChildren()}
@@ -4410,7 +4420,7 @@ function initTopbar(){
   $('#tb-streak').addEventListener('click',function(){goTab('trang-chu')});
   $('#lbt-go').addEventListener('click',function(){goTab('bang-xep-hang')});
   $('#lb-cta').addEventListener('click',function(){goTab('nhiem-vu')});
-  [['xp','lbc-xp'],['streak','lbc-streak'],['week','lbc-week']].forEach(function(x){$('#'+x[1]).addEventListener('click',function(){lbCrit=x[0];updateLb()})});
+  [['xp','lbc-xp'],['streak','lbc-streak'],['week','lbc-week']].forEach(function(x){$('#'+x[1]).addEventListener('click',function(){if(lbCrit===x[0])return;lbCrit=x[0];updateLb();slideIn(['#lb-kpis','#lb-podium','#lb-mebar','#p-bang-xep-hang .lb-tablewrap'])})});
 }
 function icon(path,cls){
   var ns='http://www.w3.org/2000/svg',sv=document.createElementNS(ns,'svg');
@@ -4742,7 +4752,7 @@ function updateLb(){
   kp.append(
     kpi('gold','👑','Quán quân hiện tại',top?lbNm(top)+(top.me?' (bạn)':''):'Chưa có'),
     kpi('pink','🔥','Chuỗi dài nhất hiện nay',stk&&stk.streak>0?stk.streak+' ngày liên tiếp':'Chưa có'),
-    isAdmin?kpi('teal','👥','Học sinh trên bảng',String(lbBuildRows().length)):kpi('teal','✨','XP của bạn (Lv.'+levelInfo(myx).lv+')',nf(myx)+' XP')
+    kpi('teal','✨','XP của bạn (Lv.'+levelInfo(myx).lv+')',nf(myx)+' XP')
   );
   // bục vinh danh
   var deco=el('div','pdeco');deco.setAttribute('aria-hidden','true');deco.innerHTML=POD_DECO;pod.append(deco);
