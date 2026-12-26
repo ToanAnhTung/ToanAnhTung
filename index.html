@@ -2771,7 +2771,7 @@ function renderRun(box){
   pal.append(lg);
   if(!done){
     var sb=el('button','btn psubmit','Nộp bài');sb.type='button';sb.id='exam-submit';
-    sb.addEventListener('click',function(){finishExam(false)});
+    sb.addEventListener('click',examAskSubmit);
     pal.append(sb,el('p','hint pkeys','Phím ← → để chuyển câu'));
   }else{
     var fbb=el('button','btn','Xem nhận xét và điểm');fbb.type='button';fbb.id='exam-fb';
@@ -3090,6 +3090,12 @@ function scoreExam(){
   r.pts=rr(r.mc.pts+r.tf.pts+r.sa.pts);
   r.max=examMax(it);
   return r;
+}
+function examAskSubmit(){
+  if(exam.phase!=='run')return;
+  var n=exam.flat.length,left=exam.flat.filter(function(f){return exStatus(f)!=='done'}).length;
+  askLeave(function(){finishExam(false)},null,{title:'Nộp bài?',stay:'Làm tiếp',ok:'Nộp bài',
+    text:(left?'Bạn còn '+left+'/'+n+' câu chưa làm xong. ':'Bạn đã làm đủ '+n+' câu. ')+'Nộp rồi thì không sửa được câu trả lời nữa. Đồng hồ vẫn chạy trong lúc bạn cân nhắc.'});
 }
 async function finishExam(auto){
   if(exam.phase!=='run')return;
