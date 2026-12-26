@@ -1090,6 +1090,17 @@ body{background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.35
 .xpcard .xpline{color:var(--ink);font-size:15px}
 #prac-panel{scroll-margin-top:140px}body.running #prac-panel{scroll-margin-top:12px}
 @media (max-width:720px){#prac-panel{scroll-margin-top:230px}}
+/* thanh trên cùng: chuỗi, sáng/tối, tài khoản dạng gọn */
+.sidebar .who:not(.off){gap:9px;padding:4px 15px 4px 5px;border:1.5px solid var(--line);font-size:15px;color:var(--ink)}
+.sidebar .who:not(.off):hover{border-color:var(--pen);color:var(--ink)}
+.whoav{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#F59E0B,#EF4444);color:#fff;font-style:normal;font-size:14px;font-weight:800;line-height:1}
+.wholv{flex:none;font-style:normal;margin-left:-4px}
+#tb-streak{color:#92400E}
+#tb-theme{border-width:1.5px;color:var(--muted)}
+#tb-theme svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#tb-theme .i-moon{display:none}
+:root[data-theme="dark"] #tb-streak{color:#FCD34D}:root[data-theme="dark"] #tb-theme .i-sun{display:none}:root[data-theme="dark"] #tb-theme .i-moon{display:block}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tb-streak{color:#FCD34D}:root:not([data-theme="light"]) #tb-theme .i-sun{display:none}:root:not([data-theme="light"]) #tb-theme .i-moon{display:block}}
 </style>
 
 <div class="wrap">
@@ -1103,7 +1114,7 @@ body{background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.35
       </div>
       <div class="tb-r">
         <button type="button" class="tbpill streak" id="tb-streak" title="Chuỗi ngày học liên tiếp">🔥 0 ngày</button>
-        <button type="button" class="tbpill icon" id="tb-theme" aria-label="Chuyển nhanh giao diện sáng hoặc tối" title="Sáng / Tối">🌓</button>
+        <button type="button" class="tbpill icon" id="tb-theme" aria-label="Chuyển nhanh giao diện sáng hoặc tối" title="Sáng / Tối"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg></button>
         <div class="who off" id="who">Đang kiểm tra tài khoản…</div>
       </div>
     </div>
@@ -4968,7 +4979,9 @@ function renderWho(){
   if(me&&me.id){
     w.className='who';
     var nm=(profile&&profile.name)||me.name||'Bạn',lvn=levelInfo(study.xp||0).lv;
-    w.append(el('span','',nm),el('em','lvb','Lv.'+lvn));w.title=nm+' · Cấp '+lvn+' · mở Tài khoản';
+    /* gọn: chữ cái đầu + tên riêng (từ cuối của họ tên) + cấp */
+    var gn=String(nm).trim().split(/\s+/).pop()||'Bạn',av=el('i','whoav',gn.charAt(0).toUpperCase());av.setAttribute('aria-hidden','true');
+    w.append(av,el('span','',gn),el('em','wholv','(Lv.'+lvn+')'));w.title=nm+' · Cấp '+lvn+' · mở Tài khoản';
   }else{
     w.className='who off';
     w.textContent='Đăng nhập';w.title='Đăng nhập để làm bài và lưu kết quả.';
