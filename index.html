@@ -1148,6 +1148,28 @@ body.running .fab-top{display:none}
 @media (max-width:860px),(hover:none){.search-kbd{display:none}}
 @media (max-width:720px){.fab-top{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:14px}.fab-top svg{width:19px;height:19px}.toast{bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.ld-card:hover,.xcard:hover,.dc:hover,.dcard:hover,.kpi:hover,.hdoc:hover,.wd:hover i,.lbt3 li:hover,.mission-row:hover .mi{transform:none!important}}
+/* ==== Hướng dẫn sử dụng: hộp nhiều bước, mỗi tài khoản thấy một lần ==== */
+.gdbox{width:min(560px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;padding:0;border-radius:20px;overflow:hidden}
+.gd-h{flex:none;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 0 22px}
+.gd-h span{font-size:13px;font-weight:700;color:var(--muted)}
+.gd-x{min-height:40px;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--muted);font:600 14px var(--font-body);cursor:pointer}
+.gd-x:hover{background:var(--soft);color:var(--ink)}
+.gd-x:focus-visible,.gdbox .btn:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.gd-pg{flex:none;height:6px;margin:8px 22px 0;border-radius:99px;background:var(--soft);overflow:hidden}
+.gd-pg i{display:block;height:100%;border-radius:99px;background:#FFCE2B;transition:width .25s}
+.gd-b{flex:1 1 auto;min-height:0;height:380px;overflow-y:auto;overscroll-behavior:contain;padding:18px 22px 8px}
+.gd-t{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.gd-ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--pen)}
+.gd-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gdbox .gd-t h3{margin:0;font-size:21px;line-height:1.3;outline:none}
+.gdbox .gd-b p{margin:0 0 12px;color:var(--muted);line-height:1.55}
+.gd-b ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.gd-b li{position:relative;padding-left:20px;font-size:15px;line-height:1.55}
+.gd-b li::before{content:"";position:absolute;left:3px;top:.55em;width:8px;height:8px;border-radius:50%;background:#FFCE2B;box-shadow:0 0 0 1.5px #E5A800}
+.gd-f{flex:none;display:flex;justify-content:space-between;gap:10px;padding:12px 22px 20px;border-top:1px solid var(--line)}
+.gd-f .btn{min-height:46px}
+.gd-f .btn:last-child{margin-left:auto}
+@media (max-width:480px){.gd-b{height:460px;padding:16px 18px 8px}.gd-h{padding-left:18px}.gd-pg{margin:8px 18px 0}.gd-f{padding:12px 18px 18px}.gdbox .gd-t h3{font-size:19px}}
 /* ==== Tab Tài liệu: kho sách ==== */
 #pagehead[data-tab="tai-lieu"]{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;background:none;border:0;box-shadow:none;padding:0}
 #pagehead[data-tab="tai-lieu"][hidden]{display:none}
@@ -5411,7 +5433,7 @@ async function init(){
   if(uid){
     try{
       db.collection('data/users/'+uid).onSnapshot(function(snap){
-        var np={},nn={},ne=[],pf=null,sd=null;
+        var np={},nn={},ne=[],pf=null,sd=null,gd=null;
         snap.docs.forEach(function(d){
           var id=d.id,v=d.data();
           if(id.indexOf('progress-')===0)np[id.slice(9)]=v;
@@ -5419,11 +5441,13 @@ async function init(){
           else if(id.indexOf('exam-')===0)ne.push(v);
           else if(id==='profile')pf=v;
           else if(id==='study')sd=v;
+          else if(id==='guide')gd=v;
         });
         ne.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
         var exSig=ne.length+'|'+(ne[0]?ne[0].ts:''),exChg=exSig!==exams.length+'|'+(exams[0]?exams[0].ts:'');
         progress=np;notes=nn;exams=ne;profile=pf;profileState='ready';if(sd){mergeStudy(sd);updateDash();renderQuiz()}studyRemote=true;
         renderTopics();renderBest();renderHistory();syncNote();renderAccount();renderWho();if(exChg){renderModes();refreshIdle()}
+        guideCheck(gd,!!(snap.metadata&&snap.metadata.fromCache));
       },function(){profileState='failed';renderAccount()});
     }catch(e){}
   }
@@ -5486,6 +5510,103 @@ document.querySelectorAll('.scard[data-go]').forEach(function(b){b.addEventListe
 (function(){var w=$('#who');w.setAttribute('role','button');w.tabIndex=0;
   w.addEventListener('click',function(){goTab('tai-khoan')});
   w.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();goTab('tai-khoan')}});})();
+/* ---------- Hướng dẫn sử dụng ----------
+   Mỗi tài khoản tự thấy một lần cho mỗi phiên bản hướng dẫn, lưu ở data/users/{uid}/guide.
+   Muốn mọi tài khoản thấy lại một lần nữa: sửa nội dung GUIDE rồi tăng GUIDE_VER. */
+var GUIDE_VER=1, guideDlg=null, guideAsked=false;
+var GUIDE=[
+  {ic:'trang-chu',t:'Chào mừng đến với Toán Anh Tùng',p:'Dành một phút xem qua các chức năng của trang. Bạn chuyển mục bằng thanh nút ở đầu trang.',l:[
+    ['Trang chủ: ','chuỗi ngày học, đếm ngược kỳ thi, mục tiêu điểm và thử thách hôm nay.'],
+    ['Đặt mục tiêu: ','bấm biểu tượng cây bút ở thẻ “Đếm ngược kỳ thi” và “Mục tiêu điểm” để nhập ngày thi và số điểm bạn muốn đạt.'],
+    ['Chuỗi ngày học: ','mỗi ngày có một bài Luyện đề hoặc Phòng thi đạt từ 7 điểm là chuỗi tăng thêm 1.']]},
+  {ic:'luyen-de',t:'Luyện đề theo chuyên đề',p:'Dùng khi bạn muốn ôn chắc từng chương.',l:[
+    ['Chọn đề: ','tích một hoặc nhiều chuyên đề, chọn 10, 15, 20 hoặc 30 câu rồi bấm “Bắt đầu làm bài”. Bấm “Luyện ngay” nếu chỉ ôn một chương.'],
+    ['Câu hỏi không lặp: ','đề được rút ngẫu nhiên, câu bạn đã làm đúng sẽ không ra lại.'],
+    ['Ôn lại: ','khi làm đúng hết một chương, bấm “Ôn lại” để luyện chương đó từ đầu.']]},
+  {ic:'phong-thi',t:'Phòng thi',p:'Dùng khi bạn muốn thi thử có tính giờ, chấm theo thang 10.',l:[
+    ['Đề chính thức: ','đề gồm trắc nghiệm, đúng sai và trả lời ngắn. Thời gian ghi sẵn trên từng đề.'],
+    ['Phần I, Phần II, Phần III: ','luyện riêng từng dạng câu.'],
+    ['Đề đã làm: ','nộp bài xong, đề tự chuyển sang mục này. Vào đây để xem điểm cao nhất và làm lại.']]},
+  {ic:'phong-thi',t:'Khi đang làm bài',p:'Bạn cần đăng nhập để làm bài. Trang sẽ chuyển sang toàn màn hình nếu thiết bị hỗ trợ.',l:[
+    ['Chuyển câu: ','bấm số câu trong “Danh sách câu”, nút “Câu sau”, hoặc phím ← → trên máy tính.'],
+    ['Đừng thoát giữa chừng: ','thoát ra là bài làm bị xóa. Nếu không thao tác trong 15 phút, trang sẽ hỏi lại rồi hủy bài sau 60 giây.'],
+    ['Nộp bài: ','trang hỏi lại trước khi nộp. Hết giờ thì bài tự nộp.'],
+    ['Sau khi nộp: ','xem điểm, nhận xét phần còn yếu và lời giải của từng câu.']]},
+  {ic:'nhiem-vu',t:'Nhiệm vụ và XP',p:'Hoàn thành nhiệm vụ để nhận XP và lên cấp.',l:[
+    ['Nhiệm vụ ngày: ','đổi mới lúc 0 giờ mỗi ngày. Ngoài ra có thử thách tuần và cột mốc.'],
+    ['Nhớ bấm nhận: ','làm xong nhiệm vụ, bấm nút “Nhận XP” thì XP mới được cộng.'],
+    ['Thời gian làm bài: ','chỉ tính từ lúc bắt đầu tới lúc nộp bài, không tính lúc lướt trang.']]},
+  {ic:'bang-xep-hang',t:'Bảng xếp hạng',p:'Xem thứ hạng của bạn và đua top cùng các bạn.',l:[
+    ['Ba cách xếp hạng: ','Chuỗi ngày, XP & Level, Học 7 ngày. Bấm vào từng nút để đổi.'],
+    ['Ẩn tên: ','bỏ tích “Hiện tên của tôi” nếu bạn không muốn các bạn khác thấy tên mình.']]},
+  {ic:'tai-lieu',t:'Tài liệu miễn phí',p:'Sổ tay công thức, sơ đồ tư duy, đề thi, đáp án và chuyên đề.',l:[
+    ['Tìm nhanh: ','bấm nhãn loại tài liệu, chọn chuyên đề, hoặc sắp xếp theo mới nhất, cũ nhất, tên A-Z.'],
+    ['Tải về: ','bấm “Tải miễn phí” trên thẻ tài liệu để mở và tải.']]},
+  {ic:'tai-khoan',t:'Tài khoản và tiện ích',p:'Đăng nhập cùng một tài khoản thì kết quả được giữ lại khi bạn đổi thiết bị.',l:[
+    ['Tài khoản: ','xem và sửa họ tên, email, số điện thoại.'],
+    ['Tìm kiếm: ','gõ vào ô ở đầu trang để tìm chuyên đề, đề thi, tài liệu, nhiệm vụ. Trên máy tính, nhấn phím / để vào ô này.'],
+    ['Sáng, tối: ','bấm biểu tượng mặt trời hoặc mặt trăng ở đầu trang, hoặc vào mục Giao diện.']]}
+];
+function guideKey(){return 'mt-guide-'+uid}
+function guideSave(){
+  try{localStorage.setItem(guideKey(),String(GUIDE_VER))}catch(e){}
+  if(hasDb&&db&&uid)try{db.collection('data/users/'+uid).doc('guide').set({v:GUIDE_VER,ts:Date.now()}).catch(function(){})}catch(e){}
+}
+/* gd: dữ liệu đã lưu trên tài khoản. Chỉ xét một lần sau khi tải xong tài khoản. */
+function guideCheck(gd,cached){
+  if(guideAsked||cached||!uid)return;
+  guideAsked=true;
+  if(gd&&+gd.v>=GUIDE_VER)return;
+  var here=0;try{here=+localStorage.getItem(guideKey())||0}catch(e){}
+  if(here>=GUIDE_VER){guideSave();return}
+  (function wait(){
+    /* đang làm bài hoặc đang mở hộp thoại khác thì đợi */
+    if(testRunning()||document.querySelector('.lvovl')){setTimeout(wait,3000);return}
+    openGuide();
+  })();
+}
+function openGuide(){
+  if(guideDlg)return;
+  var i=0,prev=document.activeElement;
+  var ov=el('div','lvovl'),box=el('div','lvbox gdbox');ov.id='guide';
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','gd-t');
+  var hd=el('div','gd-h'),cnt=el('span',''),skip=el('button','gd-x','Bỏ qua');skip.type='button';skip.id='gd-skip';hd.append(cnt,skip);
+  var pg=el('div','gd-pg'),fill=el('i');pg.setAttribute('aria-hidden','true');pg.append(fill);
+  var body=el('div','gd-b'),ft=el('div','gd-f');
+  var back=el('button','btn ghost','Quay lại');back.type='button';back.id='gd-back';
+  var next=el('button','btn','');next.type='button';next.id='gd-next';
+  ft.append(back,next);box.append(hd,pg,body,ft);ov.append(box);
+  function draw(){
+    var s=GUIDE[i],last=i===GUIDE.length-1;
+    cnt.textContent='Hướng dẫn sử dụng · '+(i+1)+'/'+GUIDE.length;
+    fill.style.width=100*(i+1)/GUIDE.length+'%';
+    var top=el('div','gd-t'),ic=el('span','gd-ic'),h=el('h3','',s.t),ul=el('ul');
+    ic.setAttribute('aria-hidden','true');ic.innerHTML='<svg viewBox="0 0 24 24">'+TAB_ICONS[s.ic]+'</svg>';
+    h.id='gd-t';h.tabIndex=-1;top.append(ic,h);
+    s.l.forEach(function(x){var li=el('li');li.append(el('b','',x[0]),x[1]);ul.append(li)});
+    body.replaceChildren(top,el('p','',s.p),ul);body.scrollTop=0;
+    back.hidden=i===0;skip.hidden=last;next.textContent=last?'Bắt đầu học':'Tiếp theo';
+    h.focus({preventScroll:true});
+  }
+  function close(){
+    if(!guideDlg)return;
+    guideDlg=null;ov.remove();document.removeEventListener('keydown',key,true);guideSave();
+    if(prev&&prev.isConnected){try{prev.focus({preventScroll:true})}catch(e){}}
+  }
+  function key(e){
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
+    else if(e.key==='Tab'){
+      var f=[skip,back,next].filter(function(b){return !b.hidden}),k=f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[k<0?(e.shiftKey?f.length-1:0):(k+(e.shiftKey?f.length-1:1))%f.length].focus();
+    }
+  }
+  skip.addEventListener('click',close);
+  back.addEventListener('click',function(){if(i>0){i--;draw()}});
+  next.addEventListener('click',function(){if(i<GUIDE.length-1){i++;draw()}else close()});
+  document.addEventListener('keydown',key,true);
+  guideDlg=ov;document.body.append(ov);draw();
+}
 /* ---------- Thao tác nhanh: nút lên đầu trang, phím tắt tìm kiếm, toast ---------- */
 var toastT=null;
 function toast(msg){
