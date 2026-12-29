@@ -352,6 +352,8 @@ a.btn{text-decoration:none;display:inline-block}
 .or{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:14px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .linkbtn{background:none;border:0;color:var(--pen);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+.sentnote{margin-top:14px;padding:12px 14px;border:1px solid var(--gold);border-radius:12px;background:var(--gold-soft);color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.sentnote p{margin:0}.sentnote p+p{margin-top:6px}
 .authsw{margin:16px 0 0;color:var(--muted);font-size:14px}
 .uidline{margin:14px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .accp{max-width:560px}
@@ -5386,6 +5388,12 @@ function renderAuth(box){
   var wrap=el('div','authc');
   var st=el('div','note');st.id='auth-status';st.setAttribute('role','status');
   function say(t,bad){st.className=bad?'err':'note';st.textContent=t||''}
+  function sentNote(mail){
+    var p1=el('p','','Nếu email này đã đăng ký, thư đặt lại mật khẩu sẽ tới trong ít phút.');
+    var p2=el('p');p2.append(el('b','','Không thấy thư? Mở mục Thư rác (Spam)'),document.createTextNode(' trong hộp thư của bạn.'));
+    var p3=el('p','','Kiểm tra lại email bạn đã gõ: ');p3.append(el('b','',mail));
+    st.className='sentnote';st.replaceChildren(p1,p2,p3);
+  }
   function sw(){authMode=this.dataset.m;renderAccount()}
   if(mode!=='reset'){
     var g=el('button','gbtn',mode==='register'?'Đăng ký bằng Google':'Đăng nhập bằng Google');g.type='button';g.id='auth-google';
@@ -5444,7 +5452,7 @@ function renderAuth(box){
     }else{
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){say('Email chưa đúng.',true);em.focus();return}
       btn.disabled=true;say('Đang gửi…');
-      try{await window.appAuth.reset(email);say('Nếu email này đã đăng ký, bạn sẽ nhận được thư hướng dẫn đặt lại mật khẩu trong ít phút. Hãy kiểm tra cả thư rác.')}
+      try{await window.appAuth.reset(email);sentNote(email)}
       catch(e){say(authMsg(e),true)}
       btn.disabled=false;
     }
