@@ -123,8 +123,9 @@
       acc={token:c.accessToken,end:Date.now()+50*6e4};
       return acc.token;
     },
-    send:async function(token,msg){
-      var list=(await fs.collection('pushTokens').get()).docs,ok=0,next=0,stop=null;
+    /* to: danh sách mã học sinh được nhận, để trống là gửi tất cả */
+    send:async function(token,msg,to){
+      var list=(await fs.collection('pushTokens').get()).docs.filter(function(d){return !to||to.indexOf(d.data().uid)>=0}),ok=0,next=0,stop=null;
       async function one(d){
         var r=await fetch('https://fcm.googleapis.com/v1/projects/'+cfg.projectId+'/messages:send',{method:'POST',
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
@@ -137,7 +138,7 @@
       async function run(){while(next<list.length&&!stop){var d=list[next++];try{await one(d)}catch(e){}}}
       await Promise.all([1,2,3,4,5,6,7,8].map(run));
       if(stop&&!ok)throw stop;
-      return {ok:ok,total:list.length};
+      return {ok:ok,total:list.length,off:(to||[]).filter(function(id){return !list.some(function(d){return d.data().uid===id})})};
     }
   };
   window.claude={use:async function(name){

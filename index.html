@@ -1244,6 +1244,15 @@ body.running .fab-top{display:none}
 #hw-form textarea{min-height:84px;resize:vertical}
 #hw-form .hw-ck{flex-direction:row;align-items:center;gap:10px;cursor:pointer}
 #hw-form .hw-ck input{width:20px;height:20px;flex:none;margin:0}
+.hw-who{display:flex;flex-direction:column;gap:8px}
+.hw-lb{font-size:14px;font-weight:500}
+.hw-ways{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:4px}
+.hw-names{max-height:264px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:4px 12px}
+.hw-names .hw-ck{min-height:44px;border-bottom:1px solid var(--line)}
+.hw-names .hw-ck:last-child{border-bottom:0}
+.hw-names .hw-ck span{flex:1;min-width:0;overflow-wrap:anywhere}
+.hw-names small{color:var(--muted);font-weight:400;white-space:nowrap}
+.hw-who .note{margin:0}
 .hw-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .hw-sec{margin:0 0 10px;font-size:18px;font-family:var(--font-head)}
 .hw-list{display:flex;flex-direction:column;gap:12px;margin:0 0 22px}
@@ -5514,7 +5523,7 @@ async function init(){
     try{
       db.collection('students').orderBy('ts','desc').limit(500).onSnapshot(function(snap){
         students=snap.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o});
-        renderRoster();
+        renderRoster();hwDrawPick();if(tab==='bai-tap')renderHwList();
       },function(){});
     }catch(e){}
   }
@@ -5564,16 +5573,43 @@ document.querySelectorAll('.scard[data-go]').forEach(function(b){b.addEventListe
   w.addEventListener('click',function(){goTab('tai-khoan')});
   w.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();goTab('tai-khoan')}});})();
 /* ---------- Bài tập về nhà ----------
-   Giáo viên giao ở homework/{id}: title, note, due (0 là không đặt hạn), ref ('x:'+mã đề, 't:'+mã chuyên đề hoặc rỗng), refTitle, ts.
+   Giáo viên giao ở homework/{id}: title, note, to (['all'] hoặc danh sách mã học sinh), due (0 là không đặt hạn), ref ('x:'+mã đề, 't:'+mã chuyên đề hoặc rỗng), refTitle, ts.
    Đề ở Phòng thi: nộp bài sau lúc giao thì tự tính là đã làm. Bài khác: lưu ở data/users/{uid}/hw-{id}, chỉ học sinh đó đọc được. */
 var hws=[], hwState='loading', hwDone={}, hwMine=false, hwArmed=null, hwAsking=false, hwPushBusy=false;
+var hwMode='pick', hwPick={}, hwFind='';
+/* Học sinh chỉ đọc được bài giao cho cả lớp và bài giao riêng cho mình (quy tắc Firebase chặn phần còn lại) */
 function hwLoad(){
+  function rows(snap){return snap.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o})}
+  function set(l){
+    hws=l.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+    hwState='ready';hwChanged();
+  }
+  function bad(){hwState='failed';renderHw()}
+  var c=db.collection('homework');
   try{
-    db.collection('homework').orderBy('ts','desc').limit(60).onSnapshot(function(snap){
-      hws=snap.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o});
-      hwState='ready';hwChanged();
-    },function(){hwState='failed';renderHw()});
+    if(isAdmin||!window.appAuth){
+      c.orderBy('ts','desc').limit(300).onSnapshot(function(snap){
+        var l=rows(snap);
+        /* bài giao từ trước khi có phần chọn học sinh là bài cho tất cả */
+        if(isAdmin)l.forEach(function(h){if(!Array.isArray(h.to))c.doc(h.id).update({to:['all']}).catch(function(){})});
+        set(isAdmin?l:l.filter(function(h){return hwAll(h)||h.to.indexOf(uid)>=0}));
+      },bad);
+      return;
+    }
+    var part={};
+    ['all',uid].forEach(function(k){
+      c.where('to','array-contains',k).onSnapshot(function(snap){
+        part[k]=rows(snap);
+        if(part.all&&part[uid])set(part.all.concat(part[uid]));
+      },bad);
+    });
   }catch(e){hwState='failed'}
+}
+function hwAll(h){return !Array.isArray(h.to)||h.to.indexOf('all')>=0}
+function hwName(id){for(var i=0;i<students.length;i++)if(students[i].id===id)return students[i].name||'Học sinh';return 'Học sinh đã xóa hồ sơ'}
+function hwTo(h){
+  if(hwAll(h))return 'Tất cả học sinh';
+  var n=h.to.map(hwName);return n.slice(0,4).join(', ')+(n.length>4?' và '+(n.length-4)+' bạn khác':'');
 }
 function hwChanged(){
   var n=isAdmin?0:hws.filter(function(h){return !hwIsDone(h)}).length;
@@ -5692,9 +5728,9 @@ function hwFillRef(){
 }
 /* access lấy trước, ngay trong cú bấm chuột, để trình duyệt không chặn cửa sổ Google */
 async function hwSend(h,access){
-  var r=await window.appPush.send(await access,{id:h.id,title:'📚 Bài tập mới: '+h.title,body:(h.due?'Hạn: '+hwDue(h.due)+'. ':'')+String(h.note||'').slice(0,140)});
-  if(!r.total)return 'Chưa có học sinh nào bật thông báo trên máy.';
-  return 'Đã gửi thông báo tới '+r.ok+'/'+r.total+' máy.';
+  var r=await window.appPush.send(await access,{id:h.id,title:'📚 Bài tập mới: '+h.title,body:(h.due?'Hạn: '+hwDue(h.due)+'. ':'')+String(h.note||'').slice(0,140)},hwAll(h)?null:h.to);
+  if(!r.total)return hwAll(h)?'Chưa có học sinh nào bật thông báo trên máy.':'Chưa gửi được vì học sinh được giao chưa bật thông báo trên máy.';
+  return 'Đã gửi thông báo tới '+r.ok+'/'+r.total+' máy.'+(r.off.length?' Chưa bật thông báo: '+hwTo({to:r.off})+'.':'');
 }
 function hwPushErr(e){
   var c=String((e&&e.code)||'');
@@ -5703,6 +5739,43 @@ function hwPushErr(e){
   if(c==='auth/popup-blocked')return 'Trình duyệt đã chặn cửa sổ Google nên thông báo chưa được gửi. Hãy cho phép cửa sổ bật lên.';
   if(c==='auth/user-mismatch')return 'Hãy chọn đúng tài khoản Google bạn đang dùng trên web.';
   return 'Thông báo chưa gửi được. Kiểm tra mạng rồi thử lại.';
+}
+/* Chọn người nhận: từng học sinh hoặc tất cả. Giao xong thì bỏ chọn hết để không giao nhầm bài sau. */
+function hwPicker(){
+  var w=el('div','hw-who');w.id='hw-who';w.setAttribute('role','group');w.setAttribute('aria-label','Giao cho');
+  hwDrawPick(w);return w;
+}
+function hwDrawPick(w){
+  w=w||$('#hw-who');if(!w)return;
+  var keep=document.activeElement&&document.activeElement.id==='hw-find';
+  w.replaceChildren(el('span','hw-lb','Giao cho'));
+  var r=el('div','hw-ways');
+  [['pick','Chọn học sinh'],['all','Tất cả học sinh']].forEach(function(x){
+    var b=el('button','xp-chip',x[1]);b.type='button';b.id='hw-to-'+x[0];b.setAttribute('aria-pressed',hwMode===x[0]?'true':'false');
+    b.addEventListener('click',function(){hwMode=x[0];hwDrawPick();var n=$('#hw-to-'+x[0]);if(n)n.focus()});r.append(b);
+  });
+  w.append(r);
+  if(hwMode==='all')return;
+  if(!students.length){w.append(el('p','note','Chưa có học sinh nào tạo hồ sơ.'));return}
+  var inp=el('input');inp.type='text';inp.id='hw-find';inp.maxLength=60;inp.placeholder='Tìm theo tên hoặc số điện thoại';inp.setAttribute('aria-label','Tìm học sinh');inp.autocomplete='off';inp.value=hwFind;
+  var box=el('div','hw-names'),cnt=el('p','note');cnt.setAttribute('role','status');
+  function count(){
+    var n=students.filter(function(x){return hwPick[x.id]});
+    cnt.textContent=n.length?'Đã chọn '+n.length+': '+hwTo({to:n.map(function(x){return x.id})}):'Chưa chọn học sinh nào. Em nào chưa tạo hồ sơ thì chưa có trong danh sách.';
+  }
+  function list(){
+    var ws=nrm(hwFind).split(/\s+/).filter(Boolean);box.replaceChildren();
+    students.slice().sort(function(a,b){return String(a.name||'').trim().split(/\s+/).pop().localeCompare(String(b.name||'').trim().split(/\s+/).pop(),'vi')||String(a.name).localeCompare(String(b.name),'vi')})
+      .filter(function(x){var k=nrm(x.name)+' '+(x.phone||'');return ws.every(function(q){return k.indexOf(q)>=0})})
+      .forEach(function(x){
+        var l=el('label','hw-ck'),c=el('input');c.type='checkbox';c.checked=!!hwPick[x.id];c.value=x.id;
+        c.addEventListener('change',function(){if(c.checked)hwPick[x.id]=true;else delete hwPick[x.id];count()});
+        l.append(c,el('span','',x.name||'Học sinh'),el('small','',fmtPhone(x.phone)));box.append(l);
+      });
+    if(!box.firstChild)box.append(el('p','empty','Không tìm thấy học sinh phù hợp.'));
+  }
+  inp.addEventListener('input',function(){hwFind=inp.value;list()});
+  w.append(inp,box,cnt);list();count();if(keep)inp.focus();
 }
 function renderHwForm(){
   var box=$('#hw-form');
@@ -5717,7 +5790,7 @@ function renderHwForm(){
   function dueDef(){var d=new Date(Date.now()+864e5);due.value=dayKey(d)+'T21:00'}
   dueDef();
   var two=el('div','hw-2');two.append(field('Bài làm trên web',ref,'hw-ref'),field('Hạn làm (xóa trống nếu không đặt hạn)',due,'hw-due'));
-  f.append(field('Tên bài tập',ti,'hw-title'),two,field('Dặn dò',nt,'hw-note'));
+  f.append(hwPicker(),field('Tên bài tập',ti,'hw-title'),two,field('Dặn dò',nt,'hw-note'));
   var ck=el('input');ck.type='checkbox';ck.checked=true;ck.id='hw-send';
   var cl=el('label','hw-ck');cl.htmlFor='hw-send';cl.append(ck,el('span','','Gửi thông báo về máy học sinh'));f.append(cl);
   var row=el('div','row'),btn=el('button','btn','Giao bài'),st=el('span','note');btn.type='button';btn.id='hw-save';st.id='hw-status';st.setAttribute('role','status');
@@ -5725,16 +5798,18 @@ function renderHwForm(){
   function say(t,bad){st.className=bad?'err':'note';st.textContent=t}
   btn.addEventListener('click',async function(){
     var title=ti.value.trim(),dv=due.value?new Date(due.value).getTime():0;
+    var to=hwMode==='all'?['all']:students.map(function(x){return x.id}).filter(function(id){return hwPick[id]});
+    if(!to.length){say('Hãy chọn ít nhất một học sinh.',true);var q0=$('#hw-find');if(q0)q0.focus();return}
     if(!title){say('Hãy nhập tên bài tập.',true);ti.focus();return}
     if(due.validity.badInput||isNaN(dv)){say('Hạn làm chưa đủ ngày và giờ.',true);due.focus();return}
     if(dv&&dv<Date.now()){say('Hạn làm đã qua. Hãy chọn thời điểm khác.',true);due.focus();return}
-    var o=ref.selectedOptions[0],h={title:title,note:nt.value.trim(),due:dv,ref:ref.value,refTitle:ref.value?o.textContent:'',ts:Date.now()};
+    var o=ref.selectedOptions[0],h={title:title,note:nt.value.trim(),to:to,due:dv,ref:ref.value,refTitle:ref.value?o.textContent:'',ts:Date.now()};
     var access=ck.checked&&window.appPush?window.appPush.access():null;
     if(access)access.catch(function(){});
     btn.disabled=true;say('Đang giao bài…');
     try{h.id=(await db.collection('homework').add(h)).id}
     catch(e){say('Chưa giao được bài. Thử lại sau.',true);btn.disabled=false;return}
-    ti.value='';nt.value='';ref.value='';dueDef();
+    ti.value='';nt.value='';ref.value='';dueDef();hwPick={};hwFind='';hwDrawPick();
     if(!ck.checked)say('Đã giao bài.');
     else if(!access)say('Đã giao bài. Bản xem trước không gửi thông báo về máy được.');
     else{
@@ -5775,6 +5850,7 @@ function hwCard(h){
   else if(late)tg.append(el('span','mtag k-late',isAdmin?'Đã hết hạn':'Quá hạn'));
   tg.append(el('span','mtag',h.due?'⏰ Hạn '+hwDue(h.due):'Không đặt hạn'));
   b.append(tg,el('h4','',h.title||'Bài tập'));
+  if(isAdmin)b.append(el('p','','👤 '+hwTo(h)));
   if(h.refTitle)b.append(el('p','',(String(h.ref).indexOf('x:')===0?'Phòng thi: ':'Luyện đề: ')+h.refTitle));
   if(h.note)b.append(el('p','',h.note));
   c.append(b,a);
