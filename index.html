@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Toán Anh Tùng</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Serif:wght@400;600&display=swap">
 <style>
 /* Layout: vở ô li. Ba tab (Phòng thi, Luyện đề, Góc học tập). Luyện đề và Góc học tập dùng chung cột chuyên đề bên trái; trên điện thoại cột này thành dải cuộn ngang. */
@@ -1225,6 +1228,35 @@ body.running .fab-top{display:none}
   .kb-card{padding:15px}.kb-stat{padding:8px 14px}
 }
 @media (prefers-reduced-motion:reduce){.kb-card:hover{transform:none}}
+/* Tab Bài tập: giao bài và thông báo */
+#tb-bell{position:relative}
+#tb-bell svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#tb-bell b{position:absolute;top:-8px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#C0332C;color:#fff;font-size:12px;line-height:20px;text-align:center}
+.hw-push{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:0 0 18px;padding:14px 18px;border:2px solid var(--p-amber);border-radius:18px;background:var(--gold-soft)}
+.hw-push.on{border-color:var(--p-green);background:var(--go-soft)}
+.hw-push>div{flex:1 1 260px;min-width:0}
+.hw-push b{display:block;font-family:var(--font-head)}
+.hw-push p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.hw-push ol{margin:6px 0 0;padding-left:20px;font-size:14px}
+#hw-form{margin-bottom:18px}
+#hw-form .qf label{font-size:14px;color:var(--ink);font-weight:500}
+#hw-form input[type=text],#hw-form input[type=datetime-local],#hw-form select,#hw-form textarea{font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0;min-height:44px}
+#hw-form textarea{min-height:84px;resize:vertical}
+#hw-form .hw-ck{flex-direction:row;align-items:center;gap:10px;cursor:pointer}
+#hw-form .hw-ck input{width:20px;height:20px;flex:none;margin:0}
+.hw-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hw-sec{margin:0 0 10px;font-size:18px;font-family:var(--font-head)}
+.hw-list{display:flex;flex-direction:column;gap:12px;margin:0 0 22px}
+.hw-it{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:16px 18px;background:var(--surface);border:2px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--line)}
+.hw-it.late{border-color:var(--p-red);box-shadow:0 4px 0 var(--p-red)}
+.hw-b{flex:1 1 300px;min-width:0;overflow-wrap:anywhere}
+.hw-b h4{margin:4px 0 2px;font-size:17px;line-height:1.35;font-family:var(--font-head)}
+.hw-b p{margin:4px 0 0;font-size:14px;color:var(--muted);white-space:pre-wrap}
+.hw-act{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.mtag.k-late{background:var(--red-bg);color:var(--red)}
+@media (max-width:640px){.hw-2{grid-template-columns:minmax(0,1fr)}.hw-act,.hw-act .btn,.hw-push .btn{width:100%}}
+@media (max-width:345px){.tb-r .wholv{display:none}}
+@media (max-width:400px){.tb-r{gap:6px}.tb-r .tbpill{padding-left:9px;padding-right:9px}}
 </style>
 </head>
 <body>
@@ -1241,6 +1273,7 @@ body.running .fab-top{display:none}
         <div class="gs-res" id="gs-res" hidden></div>
       </div>
       <div class="tb-r">
+        <button type="button" class="tbpill icon" id="tb-bell" aria-label="Bài tập về nhà" title="Bài tập về nhà" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15z"/><path d="M10 21h4"/></svg><b id="tb-bell-n" hidden></b></button>
         <button type="button" class="tbpill streak" id="tb-streak" title="Chuỗi ngày học liên tiếp">🔥 0 ngày</button>
         <button type="button" class="tbpill icon" id="tb-theme" aria-label="Chuyển nhanh giao diện sáng hoặc tối" title="Sáng / Tối"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg></button>
         <div class="who off" id="who">Đang kiểm tra tài khoản…</div>
@@ -1307,6 +1340,12 @@ body.running .fab-top{display:none}
       <div class="hdocgrid" id="home-docs"></div>
     </section>
     <div id="home-me"></div>
+  </section>
+
+  <section id="p-bai-tap" role="tabpanel" aria-labelledby="t-bai-tap" hidden>
+    <div id="hw-push"></div>
+    <div id="hw-form"></div>
+    <div id="hw-list"></div>
   </section>
 
   <section id="p-phong-thi" role="tabpanel" aria-labelledby="t-phong-thi" hidden>
@@ -1619,9 +1658,10 @@ function imgField(initial,onChange,label){
 function sigOf(list){return JSON.stringify(list.map(function(q){var m=q.img||'';return [q.t,q.o,q.a,q.e||'',m.length+':'+m.slice(-24)]}))}
 TOPICS.forEach(function(t){t.base=t.qs.slice();t.sig=sigOf(t.qs)});
 var GOC_ON=false; /* đặt true để bật lại tab Góc học tập và nhiệm vụ ghi chú, trao đổi */
-var TABS=[{id:'trang-chu',name:'Trang chủ'},{id:'luyen-de',name:'Luyện đề'},{id:'phong-thi',name:'Phòng thi'},{id:'bang-xep-hang',name:'Bảng xếp hạng'},{id:'nhiem-vu',name:'Nhiệm vụ (+XP)'},{id:'tai-lieu',name:'Tài liệu'},{id:'goc-hoc-tap',name:'Góc học tập'},{id:'tai-khoan',name:'Tài khoản'},{id:'giao-dien',name:'Giao diện'}];
+var TABS=[{id:'trang-chu',name:'Trang chủ'},{id:'bai-tap',name:'Bài tập'},{id:'luyen-de',name:'Luyện đề'},{id:'phong-thi',name:'Phòng thi'},{id:'bang-xep-hang',name:'Bảng xếp hạng'},{id:'nhiem-vu',name:'Nhiệm vụ (+XP)'},{id:'tai-lieu',name:'Tài liệu'},{id:'goc-hoc-tap',name:'Góc học tập'},{id:'tai-khoan',name:'Tài khoản'},{id:'giao-dien',name:'Giao diện'}];
 if(!GOC_ON)TABS=TABS.filter(function(t){return t.id!=='goc-hoc-tap'});
 var TAB_ICONS={
+'bai-tap':'<path d="M8 4.500H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20.500h12a1.500 1.500 0 0 0 1.500-1.500V6A1.500 1.500 0 0 0 18 4.500h-2"/><path d="M8.500 3h7v3.500h-7z"/><path d="M8.500 13l2.500 2.500 4.500-5"/>',
 'trang-chu':'<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
 'phong-thi':'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M9.5 2.5h5"/>',
 'luyen-de':'<path d="M4 20l1-4L16.5 4.5a2 2 0 013 0l.5.5a2 2 0 010 3L8.5 19z"/><path d="M14 7l3 3"/>',
@@ -1741,6 +1781,7 @@ function renderTabs(){
   });
 }
 var PAGEHEAD={
+  'bai-tap':['Bài tập','Bài tập về nhà','Bài giáo viên giao, hạn làm và những bài bạn chưa làm.'],
   'phong-thi':['Phòng thi','Phòng thi Toán THPT','Hệ thống đề thi bám sát cấu trúc đề chính thức, chấm điểm theo thang 10 và có lời giải chi tiết ngay sau khi nộp bài.'],
   'luyen-de':['Luyện đề','Luyện đề theo chuyên đề','Chọn chuyên đề và số câu, hệ thống rút ngẫu nhiên đề gồm trắc nghiệm, đúng sai và trả lời ngắn.'],
   'tai-lieu':['Tài liệu','Kho sách & tài liệu Toán THPT','Hệ thống tài liệu học tập, sổ tay công thức, sơ đồ tư duy & chuyên đề giải nhanh miễn phí'],
@@ -1778,6 +1819,7 @@ function setTab(id){
   if(location.hash.slice(1)!==id)location.hash=id;
   renderTabs();renderPageHead();
   $('#p-trang-chu').hidden=tab!=='trang-chu';
+  $('#p-bai-tap').hidden=tab!=='bai-tap';
   $('#p-phong-thi').hidden=tab!=='phong-thi';
   $('#p-tai-lieu').hidden=tab!=='tai-lieu';
   $('#p-tai-khoan').hidden=tab!=='tai-khoan';
@@ -1787,7 +1829,8 @@ function setTab(id){
   if(tab==='bang-xep-hang')updateLb();
   if(tab==='nhiem-vu')renderMissions();
   if(tab==='tai-khoan')stLoad();
-  $('#topic-layout').hidden=tab==='trang-chu'||tab==='phong-thi'||tab==='tai-lieu'||tab==='tai-khoan'||tab==='giao-dien'||tab==='nhiem-vu'||tab==='bang-xep-hang';
+  if(tab==='bai-tap')renderHw();
+  $('#topic-layout').hidden=tab==='trang-chu'||tab==='bai-tap'||tab==='phong-thi'||tab==='tai-lieu'||tab==='tai-khoan'||tab==='giao-dien'||tab==='nhiem-vu'||tab==='bang-xep-hang';
   $('#topic-layout').classList.toggle('solo',tab==='luyen-de');
   $('#p-luyen-de').hidden=tab!=='luyen-de';
   $('#p-goc-hoc-tap').hidden=tab!=='goc-hoc-tap';
@@ -2010,6 +2053,7 @@ function pracFinish(auto){
   pracMarkDone();
   notePass(prac.res.ten);
   if(!prac.redo)actPrac();
+  hwPracDone();
   closeLeave();syncUnload();
   renderPracRun();var p=$('#prac-panel');if(p)p.scrollIntoView({block:'start'});
 }
@@ -3805,6 +3849,7 @@ function onBankChange(){
     if(!still){bankEdit=null;renderBankForm()}
   }
   renderBankList();renderXAdmin();refreshIdle();renderHome();renderKho();renderQuiz();
+  hwFillRef();
 }
 /* ---------- Góc học tập ---------- */
 function renderFormulas(){
@@ -4766,6 +4811,7 @@ function initTopbar(){
     applyTheme();
   });
   $('#tb-streak').addEventListener('click',function(){goTab('trang-chu')});
+  $('#tb-bell').addEventListener('click',function(){goTab('bai-tap')});
   $('#lbt-go').addEventListener('click',function(){goTab('bang-xep-hang')});
   $('#lb-cta').addEventListener('click',function(){goTab('nhiem-vu')});
   [['xp','lbc-xp'],['streak','lbc-streak'],['week','lbc-week']].forEach(function(x){$('#'+x[1]).addEventListener('click',function(){if(lbCrit===x[0])return;lbCrit=x[0];updateLb();slideIn(['#lb-kpis','#lb-podium','#lb-mebar','#p-bang-xep-hang .lb-tablewrap'])})});
@@ -5434,7 +5480,7 @@ async function init(){
   if(uid){
     try{
       db.collection('data/users/'+uid).onSnapshot(function(snap){
-        var np={},nn={},ne=[],pf=null,sd=null,gd=null;
+        var np={},nn={},ne=[],pf=null,sd=null,gd=null,hd={};
         snap.docs.forEach(function(d){
           var id=d.id,v=d.data();
           if(id.indexOf('progress-')===0)np[id.slice(9)]=v;
@@ -5443,14 +5489,20 @@ async function init(){
           else if(id==='profile')pf=v;
           else if(id==='study')sd=v;
           else if(id==='guide')gd=v;
+          else if(id.indexOf('hw-')===0)hd[id.slice(3)]=v;
         });
         ne.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
         var exSig=ne.length+'|'+(ne[0]?ne[0].ts:''),exChg=exSig!==exams.length+'|'+(exams[0]?exams[0].ts:'');
         progress=np;notes=nn;exams=ne;profile=pf;profileState='ready';if(sd){mergeStudy(sd);updateDash();renderQuiz()}studyRemote=true;
         renderTopics();renderBest();renderHistory();syncNote();renderAccount();renderWho();if(exChg){renderModes();refreshIdle()}
         guideCheck(gd,!!(snap.metadata&&snap.metadata.fromCache));
+        hwDone=hd;hwMine=true;hwChanged();
       },function(){profileState='failed';renderAccount()});
     }catch(e){}
+  }
+  if(uid){
+    hwLoad();
+    if(window.appPush)window.appPush.refresh().then(renderHwPush,function(){});
   }
   if(uid){
     try{
@@ -5511,6 +5563,245 @@ document.querySelectorAll('.scard[data-go]').forEach(function(b){b.addEventListe
 (function(){var w=$('#who');w.setAttribute('role','button');w.tabIndex=0;
   w.addEventListener('click',function(){goTab('tai-khoan')});
   w.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();goTab('tai-khoan')}});})();
+/* ---------- Bài tập về nhà ----------
+   Giáo viên giao ở homework/{id}: title, note, due (0 là không đặt hạn), ref ('x:'+mã đề, 't:'+mã chuyên đề hoặc rỗng), refTitle, ts.
+   Đề ở Phòng thi: nộp bài sau lúc giao thì tự tính là đã làm. Bài khác: lưu ở data/users/{uid}/hw-{id}, chỉ học sinh đó đọc được. */
+var hws=[], hwState='loading', hwDone={}, hwMine=false, hwArmed=null, hwAsking=false, hwPushBusy=false;
+function hwLoad(){
+  try{
+    db.collection('homework').orderBy('ts','desc').limit(60).onSnapshot(function(snap){
+      hws=snap.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o});
+      hwState='ready';hwChanged();
+    },function(){hwState='failed';renderHw()});
+  }catch(e){hwState='failed'}
+}
+function hwChanged(){
+  var n=isAdmin?0:hws.filter(function(h){return !hwIsDone(h)}).length;
+  if(!hwMine)n=0;
+  $('#tb-bell').hidden=!uid||isAdmin;
+  var b=$('#tb-bell-n');b.hidden=!n;b.textContent=n>9?'9+':String(n);
+  $('#tb-bell').setAttribute('aria-label',n?'Bài tập về nhà, còn '+n+' bài chưa làm':'Bài tập về nhà');
+  renderHw();hwNotice();
+}
+/* chừa 10 phút phòng khi đồng hồ máy học sinh và máy giáo viên lệch nhau */
+function hwIsDone(h){
+  if(hwDone[h.id])return true;
+  var r=String(h.ref||'');
+  return r.indexOf('x:')===0&&exams.some(function(x){return x.examId===r.slice(2)&&(x.ts||0)>=(h.ts||0)-6e5});
+}
+function hwLate(h){return !!h.due&&h.due<Date.now()}
+function hwDue(t){
+  var d=new Date(t);
+  return p2(d.getHours())+':'+p2(d.getMinutes())+' '+['Chủ nhật','thứ Hai','thứ Ba','thứ Tư','thứ Năm','thứ Sáu','thứ Bảy'][d.getDay()]+', '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+(d.getFullYear()!==new Date().getFullYear()?'/'+d.getFullYear():'');
+}
+function hwDef(ref){
+  for(var i=0;i<MODES.length;i++){var l=examDefs(MODES[i]);for(var j=0;j<l.length;j++)if(l[j].id===ref)return l[j]}
+  return null;
+}
+function hwMark(h,on){
+  if(!(db&&uid))return Promise.resolve();
+  var ref=db.collection('data/users/'+uid).doc('hw-'+h.id);
+  return (on?ref.set({ts:Date.now()}):ref.delete()).catch(function(){toast('Chưa lưu được. Kiểm tra mạng rồi thử lại.')});
+}
+/* Nộp bài Luyện đề có chuyên đề được giao và làm từ một nửa số câu: tính là đã làm */
+function hwPracDone(){
+  if(pracAnswered()*2<pracTotal())return;
+  hws.forEach(function(h){
+    var r=String(h.ref||'');
+    if(r.indexOf('t:')===0&&prac.ids&&prac.ids.indexOf(r.slice(2))>=0&&!hwIsDone(h))hwMark(h,true);
+  });
+}
+function hwGo(h){
+  if(testRunning())return;
+  var id=String(h.ref).slice(2);
+  if(h.ref.indexOf('t:')===0){goTopic(id);return}
+  var def=hwDef(id);if(!def)return;
+  examMode=doneMap()[id]!==undefined?DONE_MODE.id:def.mode;
+  examSel=id;exam.phase='idle';renderExam();goTab('phong-thi');
+}
+/* Báo bài mới ngay trên trang, mỗi bài một lần trên mỗi máy, không chen vào lúc đang làm bài */
+function hwSeenKey(){return 'mt-hw-seen-'+uid}
+function hwSeen(){try{return JSON.parse(localStorage.getItem(hwSeenKey()))||[]}catch(e){return []}}
+function hwFresh(){
+  var seen=hwSeen();
+  return hws.filter(function(h){return seen.indexOf(h.id)<0&&!hwLate(h)&&!hwIsDone(h)});
+}
+function hwNotice(){
+  if(isAdmin||!hwMine||hwState!=='ready'||hwAsking||!hwFresh().length)return;
+  hwAsking=true;
+  (function wait(){
+    if(!guideAsked||guideDlg||testRunning()||exam.phase==='done'||prac.phase==='done'||document.querySelector('.lvovl')){setTimeout(wait,2000);return}
+    hwAsking=false;
+    var l=hwFresh();if(!l.length)return;
+    try{localStorage.setItem(hwSeenKey(),JSON.stringify(l.map(function(h){return h.id}).concat(hwSeen()).slice(0,200)))}catch(e){}
+    if(tab==='bai-tap'){toast('📚 Bạn có bài tập mới');return}
+    askLeave(function(){goTab('bai-tap')},null,{noFs:true,title:'📚 Bạn có '+(l.length>1?l.length+' bài tập mới':'bài tập mới'),
+      text:l.slice(0,3).map(function(h){return h.title+(h.due?' (hạn '+hwDue(h.due)+')':'')}).join('; ')+(l.length>3?'; …':'.'),stay:'Để sau',ok:'Xem bài tập'});
+  })();
+}
+function renderHw(){
+  if(tab!=='bai-tap')return;
+  renderHwPush();renderHwForm();renderHwList();
+}
+function renderHwPush(){
+  var box=$('#hw-push');if(!box||tab!=='bai-tap')return;
+  box.replaceChildren();
+  if(!uid||isAdmin)return;
+  var st=window.appPush?window.appPush.state():'preview',c=el('div','hw-push'+(st==='on'?' on':'')),tx=el('div'),btn=null;
+  c.append(tx);
+  if(st==='on'){
+    tx.append(el('b','','🔔 Máy này đã bật thông báo'),el('p','','Có bài tập mới là điện thoại hoặc máy tính này sẽ báo, kể cả khi bạn không mở web.'));
+    btn=el('button','btn ghost','Tắt');
+  }else if(st==='ios'){
+    tx.append(el('b','','🔔 Bật thông báo trên iPhone, iPad'));
+    var ol=el('ol');
+    ['Mở trang này bằng Safari, bấm nút Chia sẻ rồi chọn “Thêm vào MH chính”.','Mở Toán Anh Tùng từ biểu tượng mới trên màn hình chính rồi đăng nhập lại.','Vào mục Bài tập và bấm “Bật thông báo”.'].forEach(function(t){ol.append(el('li','',t))});
+    tx.append(ol);
+  }else if(st==='no'){
+    tx.append(el('b','','🔔 Trình duyệt này không nhận được thông báo'),el('p','','Hãy mở web bằng Chrome, không mở bên trong Zalo hay Facebook, rồi vào lại mục này.'));
+  }else if(st==='denied'){
+    tx.append(el('b','','🔔 Thông báo đang bị chặn'),el('p','','Mở phần cài đặt trang của trình duyệt (biểu tượng bên trái địa chỉ web), cho phép Thông báo rồi tải lại trang.'));
+  }else{
+    tx.append(el('b','','🔔 Nhận thông báo khi có bài tập mới'),el('p','','Bật một lần trên máy này. Khi trình duyệt hỏi, bạn chọn “Cho phép”.'));
+    btn=el('button','btn','Bật thông báo');
+  }
+  if(btn){
+    btn.type='button';btn.id='hw-push-btn';btn.disabled=hwPushBusy;
+    btn.addEventListener('click',function(){
+      if(!window.appPush){toast('Bản xem trước không gửi thông báo về máy được.');return}
+      hwPushBusy=true;btn.disabled=true;
+      (st==='on'?window.appPush.disable():window.appPush.enable()).then(function(){
+        if(st!=='on'&&window.appPush.state()==='on')toast('🔔 Đã bật thông báo');
+      },function(){toast('Chưa thực hiện được. Kiểm tra mạng rồi thử lại.')}).then(function(){hwPushBusy=false;renderHwPush()});
+    });
+    c.append(btn);
+  }
+  box.append(c);
+}
+function hwFillRef(){
+  var sel=$('#hw-ref');if(!sel)return;
+  var v=sel.value;sel.replaceChildren();
+  function opt(p,val,t){var o=el('option','',t);o.value=val;p.append(o)}
+  opt(sel,'','Không gắn bài trên web (làm vở, phiếu…)');
+  var g=el('optgroup');g.label='Luyện đề theo chuyên đề';TOPICS.forEach(function(t){opt(g,'t:'+t.id,t.name)});sel.append(g);
+  MODES.forEach(function(m){
+    var l=examDefs(m);if(!l.length)return;
+    var g2=el('optgroup');g2.label='Phòng thi · '+m.name;l.forEach(function(d){opt(g2,'x:'+d.id,d.title)});sel.append(g2);
+  });
+  sel.value=v;if(sel.selectedIndex<0)sel.value='';
+}
+/* access lấy trước, ngay trong cú bấm chuột, để trình duyệt không chặn cửa sổ Google */
+async function hwSend(h,access){
+  var r=await window.appPush.send(await access,{id:h.id,title:'📚 Bài tập mới: '+h.title,body:(h.due?'Hạn: '+hwDue(h.due)+'. ':'')+String(h.note||'').slice(0,140)});
+  if(!r.total)return 'Chưa có học sinh nào bật thông báo trên máy.';
+  return 'Đã gửi thông báo tới '+r.ok+'/'+r.total+' máy.';
+}
+function hwPushErr(e){
+  var c=String((e&&e.code)||'');
+  if(c==='push/forbidden')return 'Tài khoản Google vừa chọn chưa có quyền gửi. Hãy chọn tài khoản Google đang quản lý dự án Firebase và đồng ý khi Google hỏi quyền.';
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return 'Bạn đã đóng cửa sổ Google nên thông báo chưa được gửi.';
+  if(c==='auth/popup-blocked')return 'Trình duyệt đã chặn cửa sổ Google nên thông báo chưa được gửi. Hãy cho phép cửa sổ bật lên.';
+  if(c==='auth/user-mismatch')return 'Hãy chọn đúng tài khoản Google bạn đang dùng trên web.';
+  return 'Thông báo chưa gửi được. Kiểm tra mạng rồi thử lại.';
+}
+function renderHwForm(){
+  var box=$('#hw-form');
+  if(!(isAdmin&&db)){box.replaceChildren();return}
+  if(box.firstChild)return; /* giữ nguyên những gì giáo viên đang gõ */
+  var pn=el('div','panel'),f=el('div','qf');
+  pn.append(el('p','label','Dành cho giáo viên'),el('h3','','Giao bài tập'),f);
+  function field(text,node,id){node.id=id;var l=el('label','',text);l.htmlFor=id;l.append(node);return l}
+  var ti=el('input');ti.type='text';ti.maxLength=120;ti.placeholder='Ví dụ: Bài tập Hàm số, buổi 5';
+  var ref=el('select'),due=el('input');due.type='datetime-local';
+  var nt=el('textarea');nt.maxLength=1000;nt.placeholder='Ví dụ: Làm bài 1 đến 5 trong phiếu, trình bày vào vở.';
+  function dueDef(){var d=new Date(Date.now()+864e5);due.value=dayKey(d)+'T21:00'}
+  dueDef();
+  var two=el('div','hw-2');two.append(field('Bài làm trên web',ref,'hw-ref'),field('Hạn làm (xóa trống nếu không đặt hạn)',due,'hw-due'));
+  f.append(field('Tên bài tập',ti,'hw-title'),two,field('Dặn dò',nt,'hw-note'));
+  var ck=el('input');ck.type='checkbox';ck.checked=true;ck.id='hw-send';
+  var cl=el('label','hw-ck');cl.htmlFor='hw-send';cl.append(ck,el('span','','Gửi thông báo về máy học sinh'));f.append(cl);
+  var row=el('div','row'),btn=el('button','btn','Giao bài'),st=el('span','note');btn.type='button';btn.id='hw-save';st.id='hw-status';st.setAttribute('role','status');
+  row.append(btn,st);pn.append(row);box.append(pn);hwFillRef();
+  function say(t,bad){st.className=bad?'err':'note';st.textContent=t}
+  btn.addEventListener('click',async function(){
+    var title=ti.value.trim(),dv=due.value?new Date(due.value).getTime():0;
+    if(!title){say('Hãy nhập tên bài tập.',true);ti.focus();return}
+    if(due.validity.badInput||isNaN(dv)){say('Hạn làm chưa đủ ngày và giờ.',true);due.focus();return}
+    if(dv&&dv<Date.now()){say('Hạn làm đã qua. Hãy chọn thời điểm khác.',true);due.focus();return}
+    var o=ref.selectedOptions[0],h={title:title,note:nt.value.trim(),due:dv,ref:ref.value,refTitle:ref.value?o.textContent:'',ts:Date.now()};
+    var access=ck.checked&&window.appPush?window.appPush.access():null;
+    if(access)access.catch(function(){});
+    btn.disabled=true;say('Đang giao bài…');
+    try{h.id=(await db.collection('homework').add(h)).id}
+    catch(e){say('Chưa giao được bài. Thử lại sau.',true);btn.disabled=false;return}
+    ti.value='';nt.value='';ref.value='';dueDef();
+    if(!ck.checked)say('Đã giao bài.');
+    else if(!access)say('Đã giao bài. Bản xem trước không gửi thông báo về máy được.');
+    else{
+      say('Đã giao bài. Đang gửi thông báo…');
+      try{say('Đã giao bài. '+await hwSend(h,access))}
+      catch(e){say('Đã giao bài. '+hwPushErr(e)+' Bấm “Gửi thông báo” ở bài này để gửi lại.',true)}
+    }
+    btn.disabled=false;
+  });
+}
+function renderHwList(){
+  var box=$('#hw-list');box.replaceChildren();
+  if(!uid){
+    box.append(el('p','empty',authReady?'Đăng nhập để xem bài tập được giao.':'Đang kiểm tra tài khoản…'));
+    if(authReady){var lb=el('button','btn','Đăng nhập');lb.type='button';lb.addEventListener('click',function(){goTab('tai-khoan')});box.append(lb)}
+    return;
+  }
+  if(hwState==='failed'){box.append(el('p','empty','Chưa tải được bài tập. Tải lại trang để thử lại.'));return}
+  if(hwState==='loading'||(!isAdmin&&!hwMine)){box.append(el('p','empty','Đang tải bài tập…'));return}
+  function sec(t,list,empty){
+    if(!list.length&&!empty)return;
+    var g=el('div','hw-list');box.append(el('h3','hw-sec',t+(list.length?' ('+list.length+')':'')),g);
+    if(!list.length)g.append(el('p','empty',empty));
+    list.forEach(function(h){g.append(hwCard(h))});
+  }
+  if(isAdmin)sec('Bài đã giao',hws,'Bạn chưa giao bài nào.');
+  else{
+    var todo=hws.filter(function(h){return !hwIsDone(h)}).sort(function(a,b){return (a.due||9e15)-(b.due||9e15)||b.ts-a.ts});
+    sec('Cần làm',todo,'🎉 Bạn không còn bài tập nào phải làm.');
+    sec('Đã làm',hws.filter(hwIsDone));
+  }
+  typeset(box);
+}
+function hwCard(h){
+  var ok=!isAdmin&&hwIsDone(h),late=!ok&&hwLate(h),c=el('div','hw-it'+(late&&!isAdmin?' late':'')),b=el('div','hw-b'),a=el('div','hw-act'),tg=el('div','mtags');
+  function btn(cls,t,fn){var x=el('button',cls,t);x.type='button';x.addEventListener('click',fn);a.append(x);return x}
+  if(ok)tg.append(el('span','mtag k-ms','✓ Đã làm'));
+  else if(late)tg.append(el('span','mtag k-late',isAdmin?'Đã hết hạn':'Quá hạn'));
+  tg.append(el('span','mtag',h.due?'⏰ Hạn '+hwDue(h.due):'Không đặt hạn'));
+  b.append(tg,el('h4','',h.title||'Bài tập'));
+  if(h.refTitle)b.append(el('p','',(String(h.ref).indexOf('x:')===0?'Phòng thi: ':'Luyện đề: ')+h.refTitle));
+  if(h.note)b.append(el('p','',h.note));
+  c.append(b,a);
+  if(isAdmin){
+    if(window.appPush){
+      var sb=btn('btn ghost sm','Gửi thông báo',async function(){
+        var ac=window.appPush.access();sb.disabled=true;sb.textContent='Đang gửi…';
+        try{toast(await hwSend(h,ac))}catch(e){askLeave(function(){},null,{noFs:true,title:'Chưa gửi được thông báo',text:hwPushErr(e),stay:'Đóng',ok:'Đã hiểu'})}
+        sb.disabled=false;sb.textContent='Gửi thông báo';
+      });
+    }
+    btn('del'+(hwArmed===h.id?' arm':''),hwArmed===h.id?'Bấm lần nữa để xóa':'Xóa',async function(){
+      if(hwArmed!==h.id){hwArmed=h.id;renderHwList();return}
+      hwArmed=null;
+      try{await db.collection('homework').doc(h.id).delete()}catch(e){toast('Chưa xóa được. Thử lại sau.');renderHwList()}
+    });
+    return c;
+  }
+  var isX=String(h.ref||'').indexOf('x:')===0,can=h.ref&&(!isX||hwDef(h.ref.slice(2)));
+  if(ok){if(hwDone[h.id])btn('btn ghost sm','Bỏ đánh dấu',function(){hwMark(h,false)});return c}
+  if(can)btn('btn sm','Làm bài →',function(){hwGo(h)});
+  if(!isX||!can)btn(can?'btn ghost sm':'btn sm','Đánh dấu đã làm',function(){hwMark(h,true)});
+  return c;
+}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){
+  if(e.data&&e.data.go==='bai-tap'&&!testRunning())goTab('bai-tap');
+});
 /* ---------- Hướng dẫn sử dụng theo từng thao tác ----------
    Làm sáng đúng nút trên trang, học sinh bấm thật rồi trang tự sang bước sau.
    Mỗi tài khoản tự thấy một lần cho mỗi phiên bản, lưu ở data/users/{uid}/guide.
