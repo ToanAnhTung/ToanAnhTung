@@ -5743,18 +5743,14 @@ function hwFillRef(){
   });
   sel.value=v;if(sel.selectedIndex<0)sel.value='';
 }
-/* access lấy trước, ngay trong cú bấm chuột, để trình duyệt không chặn cửa sổ Google */
-async function hwSend(h,access){
-  var r=await window.appPush.send(await access,{id:h.id,title:'📚 Bài tập mới: '+h.title,body:(h.due?'Hạn: '+hwDue(h.due)+'. ':'')+String(h.note||'').slice(0,140)},hwAll(h)?null:h.to);
+async function hwSend(h){
+  var r=await window.appPush.send({id:h.id,title:'📚 Bài tập mới: '+h.title,body:(h.due?'Hạn: '+hwDue(h.due)+'. ':'')+String(h.note||'').slice(0,140)},hwAll(h)?null:h.to);
   if(!r.total)return hwAll(h)?'Chưa có học sinh nào bật thông báo trên máy.':'Chưa gửi được vì học sinh được giao chưa bật thông báo trên máy.';
   return 'Đã gửi thông báo tới '+r.ok+'/'+r.total+' máy.'+(r.off.length?' Chưa bật thông báo: '+hwTo({to:r.off})+'.':'');
 }
 function hwPushErr(e){
   var c=String((e&&e.code)||'');
-  if(c==='push/forbidden')return 'Tài khoản Google vừa chọn chưa có quyền gửi. Hãy chọn tài khoản Google đang quản lý dự án Firebase và đồng ý khi Google hỏi quyền.';
-  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return 'Bạn đã đóng cửa sổ Google nên thông báo chưa được gửi.';
-  if(c==='auth/popup-blocked')return 'Trình duyệt đã chặn cửa sổ Google nên thông báo chưa được gửi. Hãy cho phép cửa sổ bật lên.';
-  if(c==='auth/user-mismatch')return 'Hãy chọn đúng tài khoản Google bạn đang dùng trên web.';
+  if(c==='push/forbidden')return 'Tài khoản này không có quyền gửi thông báo.';
   return 'Thông báo chưa gửi được. Kiểm tra mạng rồi thử lại.';
 }
 /* Chọn người nhận: từng học sinh hoặc tất cả. Giao xong thì bỏ chọn hết để không giao nhầm bài sau. */
@@ -5821,17 +5817,15 @@ function renderHwForm(){
     if(due.validity.badInput||isNaN(dv)){say('Hạn làm chưa đủ ngày và giờ.',true);due.focus();return}
     if(dv&&dv<Date.now()){say('Hạn làm đã qua. Hãy chọn thời điểm khác.',true);due.focus();return}
     var o=ref.selectedOptions[0],h={title:title,note:nt.value.trim(),to:to,due:dv,ref:ref.value,refTitle:ref.value?o.textContent:'',ts:Date.now()};
-    var access=ck.checked&&window.appPush?window.appPush.access():null;
-    if(access)access.catch(function(){});
     btn.disabled=true;say('Đang giao bài…');
     try{h.id=(await db.collection('homework').add(h)).id}
     catch(e){say('Chưa giao được bài. Thử lại sau.',true);btn.disabled=false;return}
     ti.value='';nt.value='';ref.value='';dueDef();hwPick={};hwFind='';hwDrawPick();
     if(!ck.checked)say('Đã giao bài.');
-    else if(!access)say('Đã giao bài. Bản xem trước không gửi thông báo về máy được.');
+    else if(!window.appPush)say('Đã giao bài. Bản xem trước không gửi thông báo về máy được.');
     else{
       say('Đã giao bài. Đang gửi thông báo…');
-      try{say('Đã giao bài. '+await hwSend(h,access))}
+      try{say('Đã giao bài. '+await hwSend(h))}
       catch(e){say('Đã giao bài. '+hwPushErr(e)+' Bấm “Gửi thông báo” ở bài này để gửi lại.',true)}
     }
     btn.disabled=false;
@@ -5874,8 +5868,8 @@ function hwCard(h){
   if(isAdmin){
     if(window.appPush){
       var sb=btn('btn ghost sm','Gửi thông báo',async function(){
-        var ac=window.appPush.access();sb.disabled=true;sb.textContent='Đang gửi…';
-        try{toast(await hwSend(h,ac))}catch(e){askLeave(function(){},null,{noFs:true,title:'Chưa gửi được thông báo',text:hwPushErr(e),stay:'Đóng',ok:'Đã hiểu'})}
+        sb.disabled=true;sb.textContent='Đang gửi…';
+        try{toast(await hwSend(h))}catch(e){askLeave(function(){},null,{noFs:true,title:'Chưa gửi được thông báo',text:hwPushErr(e),stay:'Đóng',ok:'Đã hiểu'})}
         sb.disabled=false;sb.textContent='Gửi thông báo';
       });
     }

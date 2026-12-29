@@ -61,9 +61,9 @@
   };
 
   /* ---------- Thông báo về máy (Firebase Cloud Messaging) ----------
-     Mỗi máy đã bật có một dòng ở pushTokens/{uid}_{mã}. Khi giao bài, trình duyệt của giáo viên gửi thẳng tới Firebase
-     bằng quyền Google của giáo viên. Quyền này chỉ giữ trong bộ nhớ trang, không lưu lại. */
-  var PKEY='mt-push',msgLoad=null,acc=null;
+     Mỗi máy đã bật có một dòng ở pushTokens/{uid}_{mã}. Khi giao bài, web nhờ Apps Script của giáo viên
+     (pushUrl trong firebase-config.js) gửi thông báo. Apps Script tự kiểm tra người gửi có phải giáo viên không. */
+  var PKEY='mt-push',msgLoad=null;
   function pushRec(){try{return JSON.parse(localStorage.getItem(PKEY))||null}catch(e){return null}}
   function pushOk(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
   function messaging(){
@@ -111,34 +111,13 @@
     refresh:async function(){
       if(window.appPush.state()==='on'&&Date.now()-pushRec().ts>864e5)await pushSave();
     },
-    /* Xin quyền gửi của Google. Phải gọi ngay khi giáo viên bấm nút. Tài khoản đăng nhập bằng email được liên kết thêm Google, mật khẩu giữ nguyên. */
-    access:async function(){
-      if(acc&&acc.end>Date.now())return acc.token;
-      var p=new firebase.auth.GoogleAuthProvider(),u=auth.currentUser,g=u.providerData.filter(function(x){return x.providerId==='google.com'})[0],c;
-      p.addScope('https://www.googleapis.com/auth/firebase.messaging');
-      if(g&&g.email)p.setCustomParameters({login_hint:g.email});
-      try{c=(await (g?u.reauthenticateWithPopup(p):u.linkWithPopup(p))).credential}
-      catch(e){if(e&&e.code==='auth/credential-already-in-use'&&e.credential&&e.credential.accessToken)c=e.credential;else throw e}
-      if(!c||!c.accessToken)throw coded('push/forbidden');
-      acc={token:c.accessToken,end:Date.now()+50*6e4};
-      return acc.token;
-    },
-    /* to: danh sách mã học sinh được nhận, để trống là gửi tất cả */
-    send:async function(token,msg,to){
-      var list=(await fs.collection('pushTokens').get()).docs.filter(function(d){return !to||to.indexOf(d.data().uid)>=0}),ok=0,next=0,stop=null;
-      async function one(d){
-        var r=await fetch('https://fcm.googleapis.com/v1/projects/'+cfg.projectId+'/messages:send',{method:'POST',
-          headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-          body:JSON.stringify({message:{token:d.data().token,data:{id:String(msg.id),title:msg.title,body:msg.body},webpush:{headers:{Urgency:'high',TTL:'172800'}}}})});
-        if(r.ok){ok++;return}
-        if(r.status===401||r.status===403){acc=null;stop=coded('push/forbidden');return}
-        /* máy đã gỡ web hoặc tắt thông báo */
-        if(r.status===404)d.ref.delete().catch(function(){});
-      }
-      async function run(){while(next<list.length&&!stop){var d=list[next++];try{await one(d)}catch(e){}}}
-      await Promise.all([1,2,3,4,5,6,7,8].map(run));
-      if(stop&&!ok)throw stop;
-      return {ok:ok,total:list.length,off:(to||[]).filter(function(id){return !list.some(function(d){return d.data().uid===id})})};
+    /* Nhờ Apps Script của giáo viên gửi. to: danh sách mã học sinh được nhận, để trống là gửi tất cả */
+    send:async function(msg,to){
+      var r=await fetch(cfg.pushUrl,{method:'POST',credentials:'omit',body:JSON.stringify({
+        idToken:await auth.currentUser.getIdToken(),id:String(msg.id),title:msg.title,body:msg.body,to:to||null})});
+      var d=await r.json();
+      if(d.err)throw coded('push/'+d.err);
+      return d;
     }
   };
   window.claude={use:async function(name){
