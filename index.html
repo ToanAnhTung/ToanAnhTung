@@ -7,6 +7,11 @@
 <title>Toán Anh Tùng</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Toán Anh Tùng">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161C2E">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Serif:wght@400;600&display=swap">
 <style>
@@ -1728,6 +1733,11 @@ function applyTheme(){
   var r=document.documentElement;
   if(themePref==='auto'){if(hostTheme)r.setAttribute('data-theme',hostTheme);else r.removeAttribute('data-theme')}
   else r.setAttribute('data-theme',themePref);
+  /* màu thanh trạng thái điện thoại (giờ, pin) theo giao diện đang chọn */
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){
+    var dark=themePref==='auto'?m.media.indexOf('dark')>0:themePref==='dark';
+    m.content=dark?'#161C2E':'#FFFFFF';
+  });
   var box=$('#theme');if(!box)return;
   box.replaceChildren();
   [['auto','Tự động','Theo giao diện của thiết bị'],['light','Sáng','Nền sáng, chữ tối'],['dark','Tối','Nền tối, dịu mắt khi học buổi tối']].forEach(function(x){
