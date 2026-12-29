@@ -5,5 +5,7 @@ window.FIREBASE_CONFIG = {
   authDomain: "toananhtung-89de3.firebaseapp.com",
   projectId: "toananhtung-89de3",
   messagingSenderId: "718422459815",
-  appId: "1:718422459815:web:7b40215cd7f105391c2282"
+  appId: "1:718422459815:web:7b40215cd7f105391c2282",
+  /* Apps Script gửi thông báo bài tập. Địa chỉ này chỉ nhận lệnh từ tài khoản giáo viên. */
+  pushUrl: "https://script.google.com/macros/s/AKfycbz5xDP1OnqANXLY785GoJgERN-jlA1rGgfa7kpNfyotoW6MRjOAsnCqCaiQnbBdo8RN/exec"
 };
