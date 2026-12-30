@@ -211,7 +211,6 @@ main,.stack{min-width:0;display:flex;flex-direction:column;gap:28px}
 i.pnb{display:inline-block;width:16px;height:16px;height:16px;border-radius:5px;vertical-align:middle}
 .pnb.done{background:var(--pen);border-color:var(--pen);color:var(--pen-ink)}
 .pnb.part{background:var(--soft);border-color:var(--pen);color:var(--pen)}
-.pnb.flag{background:#f59e0b;border-color:#f59e0b;color:#fff}
 .pnb.right{background:#16a34a;border-color:#16a34a;color:#fff}
 .pnb.wrong{background:#dc2626;border-color:#dc2626;color:#fff}
 .pnb.none{border-style:dashed}
@@ -1303,11 +1302,23 @@ body.running .fab-top{display:none}
 /* chữ đủ đậm trên nền màu */
 .xbadge.st-new{background:#C2410C}.xbadge.st-ok{background:#15803D}
 .lbt3 .medal.m1{background:#B45309}.lbt3 .medal.m2{background:#64748B}.lbt3 .medal.m3{background:#9A5B2A}
-.pnb.flag{color:#241900}
 .pd-av .av.empty{color:var(--muted)}
 .mxp{color:var(--mxp,#8A5A0B)}.mtag.k-ms{color:var(--kms,#08694A)}
 :root[data-theme="dark"]{--p-orange:#B8672A;--mxp:var(--gold);--kms:var(--go)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--p-orange:#B8672A;--mxp:var(--gold);--kms:var(--go)}}
+/* đánh dấu câu khó để quay lại */
+.qtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.qtop .pbadge{margin:0;border-radius:14px;line-height:1.4}
+.qtop+.q{border-top:0;padding-top:4px}
+.qflag{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 13px;border:2px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-family:var(--font-head);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.qflag svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qflag:hover{border-color:#E5A800}
+.qflag:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+.qflag[aria-pressed="true"]{background:#FFCE2B;border-color:#E5A800;color:#241900}
+.qflag[aria-pressed="true"] path{fill:currentColor}
+.pnb.mark{position:relative}
+.pnb.mark::after{content:"";position:absolute;top:-6px;right:-5px;width:14px;height:14px;border-radius:50%;border:2px solid var(--surface);background:#F59E0B}
+i.pnb.mark::after{top:-5px;right:-5px;width:11px;height:11px}
 /* tên dài xuống dòng, không bị cắt bằng dấu ba chấm */
 .hdt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .kpi b,.lbt-n b{white-space:normal;overflow-wrap:anywhere}
@@ -2142,7 +2153,7 @@ function pracAskSubmit(){
   if(prac.phase!=='run')return;
   var n=pracTotal(),left=n-pracAnswered();
   askLeave(function(){pracFinish(false)},null,{title:'Nộp bài?',stay:'Làm tiếp',ok:'Nộp bài',
-    text:(left?'Bạn còn '+left+'/'+n+' câu chưa làm xong. ':'Bạn đã làm đủ '+n+' câu. ')+'Nộp rồi thì không sửa được câu trả lời nữa. Đồng hồ vẫn chạy trong lúc bạn cân nhắc.'});
+    text:(left?'Bạn còn '+left+'/'+n+' câu chưa làm xong. ':'Bạn đã làm đủ '+n+' câu. ')+flagNote(prac)+'Nộp rồi thì không sửa được câu trả lời nữa. Đồng hồ vẫn chạy trong lúc bạn cân nhắc.'});
 }
 function pracFinish(auto){
   if(prac.phase!=='run')return;
@@ -2201,6 +2212,21 @@ function pracRight(f){
   if(f.k==='tf')return q.v.every(function(v,j){return prac.tf[f.i][j]===v});
   return saCorrect(prac.sa[f.i],q.ans);
 }
+/* Đánh dấu câu khó để quay lại trước khi nộp. S là prac hoặc exam; S.flag[i] theo số thứ tự câu, không lưu lại sau khi nộp. */
+function flagHead(S,part,upd){
+  var h=el('div','qtop'),i=S.cur;h.append(el('span','pbadge',part));
+  if(S.phase!=='run')return h;
+  var b=el('button','qflag');b.type='button';b.id='q-flag';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.500 4L17 12H6"/></svg>';
+  b.append(el('span','','Đánh dấu'));
+  function draw(){var on=!!S.flag[i];b.setAttribute('aria-pressed',on?'true':'false');b.title=on?'Bỏ đánh dấu câu này':'Đánh dấu để quay lại trước khi nộp'}
+  b.addEventListener('click',function(){S.flag[i]=!S.flag[i];draw();upd()});
+  draw();h.append(b);return h;
+}
+function flagNote(S){
+  var l=[];S.flat.forEach(function(f,i){if(S.flag[i])l.push(i+1)});
+  return l.length?'Bạn đang đánh dấu '+l.length+' câu để xem lại: câu '+l.join(', ')+'. ':'';
+}
 function pracPal(){
   var g=$('#ppal-grid');if(!g)return;
   var done=prac.phase==='done',n=0;
@@ -2210,9 +2236,10 @@ function pracPal(){
     var cls='pnb';
     if(done)cls+=pracRight(f)?' right':(st==='none'?' none':' wrong');
     else cls+=st==='done'?' done':'';
+    var fl=!done&&prac.flag[i];if(fl)cls+=' mark';
     if(i===prac.cur)cls+=' cur';
     b.className=cls;
-    b.setAttribute('aria-label','Câu '+(i+1)+': '+(done?(pracRight(f)?'đúng':'chưa đúng'):(st==='done'?'đã làm':'chưa làm')));
+    b.setAttribute('aria-label','Câu '+(i+1)+': '+(done?(pracRight(f)?'đúng':'chưa đúng'):(st==='done'?'đã làm':'chưa làm'))+(fl?', đã đánh dấu':''));
     b.setAttribute('aria-current',i===prac.cur?'true':'false');
   });
   var c=$('#pprog');if(c)c.textContent='';
@@ -2226,7 +2253,7 @@ function pracShow(i){
   i=Math.max(0,Math.min(prac.flat.length-1,i));prac.cur=i;
   var f=prac.flat[i],done=prac.phase==='done',q=prac.items[f.k][f.i],card;
   qa.replaceChildren();
-  qa.append(el('span','pbadge',PRAC_PART[f.k]));
+  qa.append(flagHead(prac,PRAC_PART[f.k],pracPal));
   if(f.k==='mc')card=qCard(q,f.i,prac.mc,'pr','Câu '+(i+1),pracBar);
   else if(f.k==='tf')card=tfCard(q,f.i,prac.tf[f.i],done,pracBar,'pt');
   else card=saCard(q,f.i,prac.sa[f.i],done,pracBar,prac.sa,'ps');
@@ -2307,7 +2334,7 @@ function renderPracRun(){
   });
   pal.append(g);
   var lg=el('div','plegend');
-  (done?[['right','Đúng'],['wrong','Chưa đúng'],['none','Bỏ trống']]:[['done','Đã làm'],['','Chưa làm']]).forEach(function(x){
+  (done?[['right','Đúng'],['wrong','Chưa đúng'],['none','Bỏ trống']]:[['done','Đã làm'],['','Chưa làm'],['mark','Đánh dấu']]).forEach(function(x){
     var s2=el('span','lg');s2.append(el('i','pnb '+x[0]),document.createTextNode(x[1]));lg.append(s2);
   });
   pal.append(lg);
@@ -2814,9 +2841,10 @@ function exPal(){
     var cls='pnb';
     if(done)cls+=exFrac(f)===1?' right':(st==='none'?' none':' wrong');
     else cls+=st==='done'?' done':'';
+    var fl=!done&&exam.flag[i];if(fl)cls+=' mark';
     if(i===exam.cur)cls+=' cur';
     b.className=cls;
-    b.setAttribute('aria-label','Câu '+(i+1)+': '+(done?(exFrac(f)===1?'đúng':(st==='none'?'bỏ trống':'chưa đúng')):(st==='done'?'đã làm':'chưa làm')));
+    b.setAttribute('aria-label','Câu '+(i+1)+': '+(done?(exFrac(f)===1?'đúng':(st==='none'?'bỏ trống':'chưa đúng')):(st==='done'?'đã làm':'chưa làm'))+(fl?', đã đánh dấu':''));
     b.setAttribute('aria-current',i===exam.cur?'true':'false');
   });
   var cnt=$('#xpal-cnt');if(cnt)cnt.innerHTML='<b>'+n+'</b>/'+exam.flat.length+' đã làm';
@@ -2829,7 +2857,7 @@ function exShow(i){
   i=Math.max(0,Math.min(exam.flat.length-1,i));exam.cur=i;
   var f=exam.flat[i],done=exam.phase==='done',card;
   qa.replaceChildren();
-  qa.append(el('span','pbadge',PRAC_PART[f.k]));
+  qa.append(flagHead(exam,PRAC_PART[f.k],exPal));
   if(f.k==='mc'){var x=exam.items.mc[f.i];card=qCard(x.q,f.i,{sel:exam.mc,done:done},'ex','Câu '+(i+1),updateExamBar)}
   else if(f.k==='tf')card=tfCard(exam.items.tf[f.i],f.i,exam.tf[f.i],done,updateExamBar,'xt');
   else card=saCard(exam.items.sa[f.i],f.i,exam.sa[f.i],done,updateExamBar,exam.sa,'xs');
@@ -2987,7 +3015,7 @@ function renderRun(box){
   });
   pal.append(g);
   var lg=el('div','plegend');
-  (done?[['right','Đúng'],['wrong','Chưa đúng'],['none','Bỏ trống']]:[['done','Đã làm'],['','Chưa làm']]).forEach(function(x){
+  (done?[['right','Đúng'],['wrong','Chưa đúng'],['none','Bỏ trống']]:[['done','Đã làm'],['','Chưa làm'],['mark','Đánh dấu']]).forEach(function(x){
     var s2=el('span','lg');s2.append(el('i','pnb '+x[0]),document.createTextNode(x[1]));lg.append(s2);
   });
   pal.append(lg);
@@ -3284,7 +3312,7 @@ function startExam(){
   exam.mc=[];
   exam.tf=exam.items.tf.map(function(){return [undefined,undefined,undefined,undefined]});
   exam.sa=exam.items.sa.map(function(){return ''});
-  exam.res=null;exam.note='';exam.secs=def.secs;exam.cur=0;exam.view='result';exam.auto=false;exam.used=0;
+  exam.res=null;exam.note='';exam.secs=def.secs;exam.cur=0;exam.flag=[];exam.view='result';exam.auto=false;exam.used=0;
   exam.phase='run';exam.paused=0;exam.start=Date.now();exam.end=exam.start+def.secs*1000;
   clearInterval(exam.timer);exam.timer=setInterval(tick,1000);
   syncUnload();
@@ -3317,7 +3345,7 @@ function examAskSubmit(){
   if(exam.phase!=='run')return;
   var n=exam.flat.length,left=exam.flat.filter(function(f){return exStatus(f)!=='done'}).length;
   askLeave(function(){finishExam(false)},null,{title:'Nộp bài?',stay:'Làm tiếp',ok:'Nộp bài',
-    text:(left?'Bạn còn '+left+'/'+n+' câu chưa làm xong. ':'Bạn đã làm đủ '+n+' câu. ')+'Nộp rồi thì không sửa được câu trả lời nữa. Đồng hồ vẫn chạy trong lúc bạn cân nhắc.'});
+    text:(left?'Bạn còn '+left+'/'+n+' câu chưa làm xong. ':'Bạn đã làm đủ '+n+' câu. ')+flagNote(exam)+'Nộp rồi thì không sửa được câu trả lời nữa. Đồng hồ vẫn chạy trong lúc bạn cân nhắc.'});
 }
 async function finishExam(auto){
   if(exam.phase!=='run')return;
